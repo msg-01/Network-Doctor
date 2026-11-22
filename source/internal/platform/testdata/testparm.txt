@@ -1,0 +1,16 @@
+# Global parameters
+[global]
+	map to guest = Bad User
+	server min protocol = SMB2
+	idmap config * : backend = tdb
+
+
+[docs]
+	path = /srv/share1
+	read only = No
+	valid users = alice
+
+
+[public]
+	guest ok = Yes
+	path = /srv/share2

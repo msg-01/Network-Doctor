@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMB Doctor</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--mut:#667085;--line:#e3e6eb;--acc:#2563eb;--fail:#fde2e2;--failf:#b42318;--warn:#fff3cd;--warnf:#8a5a00;--ok:#dcf5e3;--okf:#146c2e;--info:#e1ecfb;--infof:#1d4f91;--code:#0f172a}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#181e28;--fg:#e6eaf2;--mut:#9aa4b5;--line:#2a3342;--acc:#6ea0ff;--fail:#4a1f22;--failf:#ffb4ac;--warn:#4a3a12;--warnf:#ffd989;--ok:#173a24;--okf:#8fe0a8;--info:#1c3552;--infof:#a9c9f5;--code:#0b0f15}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;gap:12px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0}.badge{font-size:12px;background:var(--info);color:var(--infof);padding:2px 8px;border-radius:99px}
+.sp{flex:1}nav{display:flex;gap:4px;padding:8px 20px 0;flex-wrap:wrap}
+nav button{border:0;background:transparent;color:var(--mut);padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit}
+nav button.on{background:var(--card);color:var(--fg);font-weight:600;border:1px solid var(--line);border-bottom-color:var(--card)}
+main{padding:0 20px 40px}.tab{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:18px;margin-top:-1px}.tab.on{display:block}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+input,select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+button.b{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}button.b:disabled{opacity:.5;cursor:default}
+.banner{padding:14px 16px;border-radius:10px;font-weight:600;margin:6px 0 14px}
+.fail{background:var(--fail);color:var(--failf)}.warn{background:var(--warn);color:var(--warnf)}.ok{background:var(--ok);color:var(--okf)}.info{background:var(--info);color:var(--infof)}
+.f{border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:10px 14px;margin:8px 0}
+.f.fail{border-left-color:var(--failf);background:transparent;color:inherit}.f.warn{border-left-color:var(--warnf);background:transparent;color:inherit}.f.ok{border-left-color:var(--okf);background:transparent;color:inherit}.f.info{border-left-color:var(--infof);background:transparent;color:inherit}
+.f h3{margin:0;font-size:14px}.pill{font-size:11px;padding:1px 7px;border-radius:99px;margin-right:8px;font-weight:700}
+.pre{white-space:pre-wrap;color:var(--mut);margin:6px 0 0}.todo{margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:8px;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+tr.sel td{background:var(--info)}tr.clk{cursor:pointer}tr.fail td{background:var(--fail)}tr.warn td{background:var(--warn)}
+h2{font-size:15px;margin:18px 0 8px}.mut{color:var(--mut)}.empty{color:var(--mut);padding:14px 0}
+pre.code{background:var(--code);color:#e6edf3;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap;margin:8px 0}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#modal .box{background:var(--card);color:var(--fg);max-width:720px;width:100%;max-height:85vh;overflow:auto;border-radius:12px;padding:20px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:10}
+.toast{padding:10px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:380px}
+ol.steps{padding-left:20px}ol.steps li{margin:4px 0}
+.pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e11d48;margin-right:6px;animation:p 1s infinite}@keyframes p{50%{opacity:.25}}
+</style>
+</head>
+<body>
+<header><h1>SMB Doctor</h1><span class="badge" id="osb">...</span><span class="mut" id="host"></span><span class="sp"></span>
+<label title="Pops up a message when a new device connects or a login is refused (keep this page open)"><input type="checkbox" id="watch"> Alert me about new devices</label>
+<button class="b" id="quit">Quit</button></header>
+<nav id="tabs"></nav>
+<main>
+<section class="tab" id="t-diag">
+ <div class="row"><label>Device IP (optional, e.g. your phone):</label><input id="cip" placeholder="192.168.1.20" size="16">
+ <button class="b p" id="run">Run diagnosis</button><button class="b" id="copy" disabled>Copy report</button><span class="mut" id="dstat"></span></div>
+ <div id="dout"><div class="empty">Press <b>Run diagnosis</b>. It finds the most likely reason a device cannot open your shared folder and offers a fix.</div></div>
+</section>
+<section class="tab" id="t-test">
+ <p>The guided test watches, live, whether a device's connection reaches this computer and what happens to it. It is the fastest way to tell <b>"blocked here"</b> from <b>"never arrived"</b>.</p>
+ <div class="row"><label>Device IP (optional):</label><input id="tip" placeholder="192.168.1.20" size="16"><button class="b p" id="tstart">Start test</button><button class="b" id="tstop" disabled>Stop and explain</button></div>
+ <ol class="steps"><li>Press <b>Start test</b>.</li><li>On the phone, open the shared folder in your file app - try 3 or 4 times.</li><li>Press <b>Stop and explain</b>.</li></ol>
+ <div id="tlive"></div><div id="tverdict"></div>
+</section>
+<section class="tab" id="t-conn">
+ <div class="row"><button class="b p" id="cref">Refresh</button><label><input type="checkbox" id="cauto"> Auto-refresh (5 s)</label><button class="b" id="ckick" disabled>Disconnect selected</button><span class="mut" id="cstat"></span></div>
+ <div id="csess"></div><h2>What the selected person can reach</h2><div id="cacc" class="empty">Select a connection above.</div>
+ <h2>Files they have open right now</h2><div id="cfiles"></div>
+</section>
+<section class="tab" id="t-hist">
+ <div class="row"><label>Look back (days):</label><select id="hdays"><option>1</option><option selected>7</option><option>14</option><option>30</option></select>
+ <label><input type="checkbox" id="hfail"> Only refused logins</label><button class="b p" id="hload">Load history</button><span class="mut" id="hstat"></span></div><div id="hout"></div>
+</section>
+<section class="tab" id="t-shares">
+ <div class="row"><button class="b p" id="sref">Refresh</button><span class="mut" id="sstat"></span></div><div id="sout"></div>
+</section>
+<section class="tab" id="t-wiz">
+ <p>Shares one folder with one named person instead of "everyone". This only <b>shows</b> the steps for this computer - nothing is run for you.</p>
+ <div class="row"><input id="wname" placeholder="Share name (e.g. Docs)"><input id="wpath" placeholder="Folder path" size="30"><input id="wuser" placeholder="New username (e.g. phone)"><button class="b p" id="wgo">Show the steps</button></div><div id="wout"></div>
+</section>
+</main>
+<div id="modal"><div class="box" id="mbox"></div></div><div id="toasts"></div>
+<script>
+const T=new URLSearchParams(location.search).get('t')||'';
+const $=id=>document.getElementById(id);
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
+async function api(path,body){const r=await fetch(path,{method:body!==undefined?'POST':'GET',headers:{'X-Token':T,'Content-Type':'application/json'},body:body!==undefined?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
+function toast(msg,kind){const t=h('div',{class:'toast '+(kind||'info')},msg);$('toasts').append(t);setTimeout(()=>t.remove(),9000)}
+function modal(title,nodes,buttons){const b=$('mbox');b.replaceChildren(h('h2',{style:'margin-top:0'},title),...[].concat(nodes),h('div',{class:'row',style:'margin-top:14px'},buttons.map(x=>h('button',{class:'b '+(x.primary?'p':''),onclick:()=>{$('modal').style.display='none';x.fn&&x.fn()}},x.label))));$('modal').style.display='flex'}
+const fmt=s=>{s=+s||0;const m=Math.floor(s/60);return m?m+'m '+String(s%60).padStart(2,'0')+'s':s+'s'};
+const when=i=>i?new Date(i).toLocaleString():'';
+function table(head,rows,o){o=o||{};if(!rows.length)return h('div',{class:'empty'},o.empty||'Nothing to show.');
+ return h('table',{},h('thead',{},h('tr',{},head.map(x=>h('th',{},x)))),h('tbody',{},rows.map((r,i)=>h('tr',{class:(o.cls?o.cls(i):'')+(o.onSel?' clk':''),onclick:o.onSel?(ev=>{for(const t of ev.currentTarget.parentNode.children)t.classList.remove('sel');ev.currentTarget.classList.add('sel');o.onSel(i)}):null},r.map(c=>h('td',{},c))))))}
+const lvl={FAIL:'fail',WARN:'warn',OK:'ok',INFO:'info'};
+const TABS=[['t-diag','Diagnose'],['t-test','Guided test'],['t-conn','Connected now'],['t-hist','Who connected (history)'],['t-shares','Shares & exposure'],['t-wiz','Share a folder safely']];
+function show(id){for(const[k]of TABS){$(k).classList.toggle('on',k===id)}for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.id===id);
+ if(id==='t-conn'&&!show.c){show.c=1;loadConn()}if(id==='t-shares'&&!show.s){show.s=1;loadShares()}}
+for(const[id,name]of TABS)$('tabs').append(h('button',{'data-id':id,onclick:()=>show(id)},name));
+
+/* ---------- Diagnose ---------- */
+let last=null;
+async function runDiag(){$('run').disabled=true;$('dstat').textContent='Working... (up to a minute)';
+ try{last=await api('/api/diagnose',{clientIp:$('cip').value.trim()});renderDiag(last);$('copy').disabled=false}catch(e){toast(e.message,'fail');$('dout').replaceChildren(h('div',{class:'banner fail'},e.message))}
+ $('run').disabled=false;$('dstat').textContent='Finished '+new Date().toLocaleTimeString()}
+function renderDiag(d){const out=[h('div',{class:'banner '+lvl[d.root.level]},d.root.text)];
+ for(const f of d.findings){out.push(h('div',{class:'f '+lvl[f.severity]},h('h3',{},h('span',{class:'pill '+lvl[f.severity]},f.severity),f.title),
+  f.detail&&h('div',{class:'pre'},f.detail),f.fixText&&h('div',{class:'todo'},h('b',{},'What to do: '),f.fixText),
+  f.fixId&&h('div',{style:'margin-top:8px'},h('button',{class:'b p',onclick:()=>fixFlow(f)},f.fixId==='manual-guide'?'How to fix...':'Fix this...'))))}
+ $('dout').replaceChildren(...out)}
+async function fixFlow(f){
+ if(f.fixId==='manual-guide'){return modal(f.title,[h('div',{class:'pre'},f.detail),h('pre',{class:'code'},f.fixText)],[{label:'Close',primary:1}])}
+ const p=await api('/api/fixplan?id='+encodeURIComponent(f.fixId)+'&arg='+encodeURIComponent(f.fixArg||''));
+ if(!p.automatic)return modal(f.title,[h('div',{class:'pre'},f.detail),h('pre',{class:'code'},f.fixText)],[{label:'Close',primary:1}]);
+ modal(p.plan.title,[h('div',{},'This will run:'),h('pre',{class:'code'},p.plan.commands.join('\n')),p.plan.warning&&h('div',{class:'banner warn'},p.plan.warning)],
+  [{label:'Apply',primary:1,fn:async()=>{try{const r=await api('/api/fix',{id:f.fixId,arg:f.fixArg||''});toast(r.message,'ok');runDiag()}catch(e){toast(e.message,'fail')}}},{label:'Cancel'}])}
+$('run').onclick=runDiag;
+$('copy').onclick=()=>{const L=[last.root.text,''];for(const f of last.findings){L.push('['+f.severity+'] '+f.title);if(f.detail)L.push('    '+f.detail.replace(/\n/g,'\n    '));if(f.fixText)L.push('    What to do: '+f.fixText.replace(/\n/g,'\n    '));L.push('')}
+ navigator.clipboard.writeText(L.join('\n')).then(()=>toast('Report copied','ok'),()=>toast('Could not copy','fail'))};
+
+/* ---------- Guided test ---------- */
+let tpoll=null;
+function renderTrace(r){const rows=(r.sources||[]).map(s=>[s.ip,s.attempts,s.answered,s.blocked,when(s.last)]);
+ $('tlive').replaceChildren(h('h2',{},r.running?h('span',{class:'pulse'}):'',r.running?'Listening... try the phone now':'Test finished',h('span',{class:'mut'},' ('+(r.method||'')+')')),
+  table(['From','Requests that arrived','Accepted','Blocked','Last seen'],rows,{empty:'Nothing has arrived yet.'}),r.note&&h('div',{class:'mut'},r.note))}
+$('tstart').onclick=async()=>{try{$('tverdict').replaceChildren();const ip=$('tip').value.trim()||$('cip').value.trim();$('tip').value=ip;const r=await api('/api/trace/start',{clientIp:ip});
+ $('tstart').disabled=true;$('tstop').disabled=false;renderTrace(r);tpoll=setInterval(async()=>{try{const s=await api('/api/trace/status');if(s.running)renderTrace(s.result)}catch(e){}},2500)}catch(e){toast(e.message,'fail')}};
+$('tstop').onclick=async()=>{clearInterval(tpoll);$('tstop').disabled=true;$('tverdict').replaceChildren(h('div',{class:'empty'},'Analysing...'));
+ try{const o=await api('/api/trace/stop',{});renderTrace(o.result);const v=o.verdict;last=o.diagnosis;$('copy').disabled=false;renderDiag(last);
+  $('tverdict').replaceChildren(h('div',{class:'banner '+lvl[v.level]},v.title),h('div',{class:'pre'},v.text),h('div',{class:'todo'},v.next),h('div',{class:'mut',style:'margin-top:8px'},'The full diagnosis on the Diagnose tab was refreshed with this evidence.'))}
+ catch(e){toast(e.message,'fail');$('tverdict').replaceChildren()}$('tstart').disabled=false};
+
+/* ---------- Connected now ---------- */
+let conn=null,selSess=null,cTimer=null;
+async function loadConn(){try{conn=await api('/api/connected');conn.sessions=conn.sessions||[];conn.files=conn.files||[];$('cstat').textContent=conn.sessions.length+' connection(s), '+conn.files.length+' open file(s) - '+new Date().toLocaleTimeString();
+  const keep=selSess;const S=conn.sessions;
+  $('csess').replaceChildren(table(['Device','Address','User','Type','Protocol','Open files','Idle','Connected'],S.map(s=>[s.device||'',s.client,s.user,s.kind||'',s.protocol,s.opens,fmt(s.idleSec),fmt(s.connectedSec)]),
+   {empty:'Nobody is connected right now.',cls:i=>/^GUEST/.test(S[i].kind)?'warn':'',onSel:i=>{selSess=S[i].id;$('ckick').disabled=false;loadAccess(S[i])}}));
+  $('cfiles').replaceChildren(table(['User','Address','File'],conn.files.map(f=>[f.user,f.client,f.path]),{empty:'No files are open.'}));
+  if(!S.find(s=>s.id===keep)){selSess=null;$('ckick').disabled=true;$('cacc').replaceChildren(h('div',{class:'empty'},'Select a connection above.'))}}
+ catch(e){$('csess').replaceChildren(h('div',{class:'banner warn'},e.message))}}
+async function loadAccess(s){$('cacc').replaceChildren(h('div',{class:'empty'},'Working...'));
+ try{const a=await api('/api/access?user='+encodeURIComponent(s.user));a.rows=a.rows||[];$('cacc').replaceChildren(table(['Share','Folder','Share permission','Folder permission','Effective'],a.rows.map(r=>[r.share,r.path,r.sharePerm,r.folderPerm,r.effective]),{empty:'No shares.',cls:i=>({Full:'fail',Change:'warn'})[a.rows[i].effective]||''}),h('div',{class:'mut'},a.note))}
+ catch(e){$('cacc').replaceChildren(h('div',{class:'banner info'},e.message))}}
+$('cref').onclick=loadConn;
+$('cauto').onchange=e=>{clearInterval(cTimer);if(e.target.checked)cTimer=setInterval(()=>{if($('t-conn').classList.contains('on'))loadConn()},5000)};
+$('ckick').onclick=()=>{const s=conn.sessions.find(x=>x.id===selSess);if(!s)return;
+ modal('Disconnect '+s.user+' ('+s.client+')?',[h('div',{},'They can reconnect unless you also change the share permissions or the password.')],[{label:'Disconnect',primary:1,fn:async()=>{try{await api('/api/disconnect',{id:s.id});toast('Disconnected','ok');loadConn()}catch(e){toast(e.message,'fail')}}},{label:'Cancel'}])};
+
+/* ---------- History ---------- */
+$('hload').onclick=async()=>{$('hstat').textContent='Reading the logs...';
+ try{let ev=(await api('/api/history?days='+$('hdays').value))||[];if($('hfail').checked)ev=ev.filter(e=>e.result==='FAILED');
+  $('hout').replaceChildren(table(['Time','Result','User','From','Device','Login type','Note'],ev.map(e=>[when(e.time),e.result,e.user,e.from,e.device,e.auth,e.reason]),
+   {empty:'No events. (Windows needs login auditing, on by default; Samba needs "auth_audit" logging - the Diagnose tab explains how.)',cls:i=>ev[i].result==='FAILED'?'fail':/^Guest/.test(ev[i].reason)?'warn':''}));$('hstat').textContent=ev.length+' event(s)'}
+ catch(e){$('hout').replaceChildren(h('div',{class:'banner info'},e.message));$('hstat').textContent=''}};
+
+/* ---------- Shares ---------- */
+async function loadShares(){try{const S=(await api('/api/shares'))||[];$('sstat').textContent=S.length+' share(s)';
+  $('sout').replaceChildren(...(S.length?S:[null]).map(s=>s?h('div',{class:'f '+((s.risks||[]).length?'warn':'ok')},h('h3',{},s.name,h('span',{class:'mut'},'  '+s.path+(s.exists?'':'  (missing!)'))),
+   h('div',{class:'pre'},(s.perms||[]).join('\n')),(s.risks||[]).length?h('div',{class:'todo'},h('b',{},'Open wider than needed:\n'),'- '+s.risks.join('\n- ')):null,
+   h('div',{style:'margin-top:8px'},h('button',{class:'b',onclick:()=>preview(s.name)},'Preview what is inside'))):h('div',{class:'empty'},'No shared folders.')))}
+ catch(e){$('sout').replaceChildren(h('div',{class:'banner info'},e.message))}}
+async function preview(name){try{const p=await api('/api/preview?share='+encodeURIComponent(name));
+ modal('Inside '+name,[h('div',{class:'mut'},p.path+' - what a person with access sees at the top level'),h('pre',{class:'code'},(p.entries||[]).map(e=>(e.dir?'[folder] ':'[file]   ')+e.name).join('\n')||'(empty)')],[{label:'Close',primary:1}])}catch(e){toast(e.message,'fail')}}
+$('sref').onclick=loadShares;
+
+/* ---------- Wizard ---------- */
+$('wgo').onclick=async()=>{const q=new URLSearchParams({name:$('wname').value.trim(),path:$('wpath').value.trim(),user:$('wuser').value.trim()});
+ try{const p=await api('/api/wizard?'+q);$('wout').replaceChildren(h('h2',{},p.title),h('pre',{class:'code'},p.commands.join('\n')),p.warning&&h('div',{class:'banner warn'},p.warning),
+  h('button',{class:'b',onclick:()=>navigator.clipboard.writeText(p.commands.join('\n')).then(()=>toast('Copied','ok'))},'Copy the steps'))}catch(e){toast(e.message,'fail')}};
+
+/* ---------- Watch ---------- */
+let wTimer=null,seen=null,seenRef=new Set();
+async function watchTick(){try{const w=await api('/api/watch');w.sessions=w.sessions||[];const ids=new Set(w.sessions.map(s=>s.id));
+  if(seen){for(const s of w.sessions)if(!seen.has(s.id))alert1('New device connected',(s.device||s.client)+' ('+s.user+') from '+s.client,s.kind&&/GUEST/.test(s.kind)?'warn':'info')}
+  seen=ids;for(const e of w.refused||[]){const k=e.time+e.user+e.from;if(!seenRef.has(k)){seenRef.add(k);if(seenRef.size>1)alert1('Login refused',e.user+' from '+e.from+': '+e.reason,'fail')}}
+  if(seenRef.size===0)seenRef.add('init')}catch(e){}}
+function alert1(title,msg,kind){toast(title+' - '+msg,kind);if('Notification'in window&&Notification.permission==='granted')new Notification('SMB Doctor: '+title,{body:msg})}
+$('watch').onchange=e=>{clearInterval(wTimer);seen=null;if(e.target.checked){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();watchTick();wTimer=setInterval(watchTick,10000);toast('Watching. Keep this page open.','ok')}};
+$('quit').onclick=()=>modal('Quit SMB Doctor?',[h('div',{},'This stops the program. Any running test is stopped and the settings it changed are restored.')],[{label:'Quit',primary:1,fn:async()=>{try{await api('/api/quit',{})}catch(e){}document.body.replaceChildren(h('p',{style:'padding:30px'},'SMB Doctor has stopped. You can close this tab.'))}},{label:'Cancel'}]);
+api('/api/info').then(i=>{$('osb').textContent=i.os;$('host').textContent=i.hostname+'  v'+i.version}).catch(()=>{document.body.prepend(h('div',{class:'banner fail'},'Cannot talk to SMB Doctor. Open the address it printed in its window (it ends with ?t=...).'))});
+show('t-diag');
+</script>
+</body>
+</html>
