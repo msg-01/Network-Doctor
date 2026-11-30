@@ -1,0 +1,24 @@
+{
+  "type": "go",
+  "branch": "main",
+  "tagPrefix": "v",
+  "changelog": true,
+  "description": "Find out why a shared folder cannot be opened from a phone or another computer",
+  "versionFiles": [
+    { "path": "cmd/smbdoctor/main.go", "pattern": "(?m)^const version = \"(\\d+\\.\\d+\\.\\d+)\"" }
+  ],
+  "checks": [
+    "go-fmt",
+    "go vet ./...",
+    "go test ./..."
+  ],
+  "requiredChecks": [
+    "Format, vet and build",
+    "Tests (ubuntu-latest)",
+    "Tests (windows-latest)",
+    "Tests (macos-latest)",
+    "PowerShell scripts parse"
+  ],
+  "build": { "command": "scripts/build.sh {version}", "artifacts": ["dist/*"] },
+  "allow": []
+}

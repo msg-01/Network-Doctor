@@ -1,65 +1,115 @@
-# SMB Doctor 2.0
+<div align="center">
 
-Finds out **why a shared folder can't be opened** from a phone or another computer, tells you the
-most likely cause, offers the fix, and shows **who is connected and what they can reach**.
-One program for **Windows, macOS and Linux**. Its window is a page in your web browser; nothing to install.
+# SMB Doctor
 
-## Start it
-| System | How |
+**Can't open your shared folder from your phone or another computer?**
+SMB Doctor finds out *why* — and fixes it. Free, no install, Windows · macOS · Linux.
+
+![Check results](docs/screenshots/2-results.png)
+
+</div>
+
+## Why
+
+File sharing breaks for boring reasons: a firewall, an antivirus that quietly blocks it, a PC that got a new address,
+a wrong password, a network Windows decided is "Public". SMB Doctor checks all of them in one click, tells you the
+**most likely cause in plain words**, and offers a button that fixes it (after showing you exactly what it will do).
+
+It also shows **who is connected to your PC right now, what they can reach, and who tried to get in.**
+
+## Download and start (about 30 seconds)
+
+Get your system's file from the **[Releases](../../releases)** page.
+
+| System | What to do |
 |---|---|
-| Windows 10/11 | double-click `Start-SMB-Doctor-Windows.bat` and approve the Windows prompt |
-| macOS | double-click `Start-SMB-Doctor-macOS.command` (enter your password) |
-| Linux / Raspberry Pi | `./start-linux.sh` |
+| **Windows 10 / 11** | Unzip → double-click **`SMB-Doctor.exe`** → click **Yes** on the Windows prompt. |
+| **macOS** | Unzip → double-click **`Start SMB Doctor.command`** (first time: right-click → Open) → type your Mac password. |
+| **Linux / Raspberry Pi** | Extract → run **`./start.sh`** → enter your password. |
 
-It prints an address (`http://127.0.0.1:<port>/?t=...`) and opens it. Leave the window open; use **Quit** in the page to stop.
-Administrator/root rights are needed for the connection list, logs, firewall and fixes. Without them it still runs, with fewer checks.
+Your browser opens by itself. Press **Check my shared folder**. That's it.
 
-## What it does
-- **Diagnose** - ranked findings with the most likely root cause on top. Enter your phone's IP for a sharper answer.
-  Detects: service off, no/missing shares, firewall blocking, security software (AVG/Avast style) denying file sharing,
-  network seen as new/Public, changed IP address, refused logins with the reason, device on the wrong network,
-  Samba users without a Samba password, SELinux/`hosts allow`/interface binding, guest access, shares open too wide.
-- **Guided test** - press Start, open the share on the phone, press Stop. It watches live whether the phone's request
-  *arrived*, was *accepted* or *blocked*, and explains what that means.
-- **Connected now** - every connected device (name, address, user, protocol), the files they have open, and an estimate of
-  what the selected person can reach (share permission x folder permission). Disconnect button. Optional alerts for new devices.
-- **Who connected (history)** - successful and refused logins over the last 1-30 days.
-- **Shares & exposure** - each share with its permissions, warnings, and a preview of what is inside.
-- **Share a folder safely** - shows the exact steps for *this* system to share one folder with one named user. It only shows them.
+> Windows may show a blue "Windows protected your PC" box because the program isn't code-signed:
+> click **More info → Run anyway**. You can read every line of the source in this repository, or build it yourself.
 
-## What works where
+Want it to open whenever you start your computer? **Settings → Open SMB Doctor when I sign in.**
+
+## What you get
+
+| | |
+|---|---|
+| **Check** — one click, one answer, one fix button | ![](docs/screenshots/1-check.png) |
+| **Test with phone** — watch live whether your phone's connection arrives, and what happens to it | ![](docs/screenshots/4-phone-test-answer.png) |
+| **Devices** — who is connected now, what they can reach, files they have open; name devices, mark yours, disconnect | ![](docs/screenshots/5-devices.png) |
+| **Activity** — who signed in or was refused, and why | ![](docs/screenshots/6-activity.png) |
+| **Folders** — what you share, who can open it, warnings, and the address to type on your phone | ![](docs/screenshots/7-folders.png) |
+| **Share safely** — the exact steps to share one folder with one named person | ![](docs/screenshots/8-share-safely.png) |
+| **Settings** — start at sign-in, alerts for new devices | ![](docs/screenshots/9-settings.png) |
+
+*(Screenshots use demo data.)* The interface also works on narrow screens: ![](docs/screenshots/10-mobile.png)
+
+## What it can find
+
+- File-sharing service off · no shared folders · shared folder missing · nothing listening on port 445
+- **Firewall blocking file sharing** — Windows Firewall, `ufw`, `firewalld`, `nftables`/`iptables`, macOS "block all"
+- **Security software that denies file sharing** (AVG, Avast and similar) — the thing that is hardest to find by hand
+- Network treated as **Public** · the PC's **address changed** since last time (the usual "it worked yesterday")
+- Device on a different network/Wi-Fi than the computer
+- **Refused logins with the reason** — wrong password, unknown user, locked, blank password, policy…
+- Linux/Samba: users without a Samba password, `hosts allow`, bound interfaces, SELinux labels
+- Guest access and shares that are open wider than needed
+
+## Is it safe?
+
+- It only listens on `127.0.0.1` (your own computer). Every request needs a random token; other programs and websites are refused.
+- Nothing is sent over the internet. No account, no telemetry.
+- It changes nothing unless you press a fix button **and** confirm the exact commands shown. Every change is written to `actions.log`
+  (Settings shows where).
+- The phone test on Windows turns on firewall auditing temporarily and puts the old setting back (also after a crash: the next start restores it).
+- On Windows the helper scripts run from a protected folder that only SYSTEM and Administrators can change.
+
+## Honest status
+
+Built and tested on **Linux against a real Samba server** (unit tests, live tests, packet capture, and a full click-through of the interface).
+The **Windows and macOS parts compile and pass fixture tests but have not yet been run on real machines.** If something
+misbehaves, please open an issue and paste the report (Check page → *Download report*). That is the single most helpful thing you can do.
+
 | | Windows | Linux (Samba) | macOS |
 |---|---|---|---|
-| Diagnose, root cause | yes | yes | yes (basic) |
-| Third-party firewall detection | yes | - | - |
-| Guided test | Security-log audit | built-in packet capture | tcpdump |
-| Connected devices + open files | yes | yes (Samba 4.13+) | devices only |
-| Per-user access estimate | yes | yes | not yet |
-| Login history | yes | needs Samba `auth_audit` logging (the tool tells you) | not yet |
-| One-click fixes | service, firewall rule, network profile, Guest, block logging | service, ufw/firewalld | block-all firewall |
+| Check & root cause | ✅ | ✅ | ✅ basic |
+| Security-software detection | ✅ | – | – |
+| Phone test | audit log | built-in packet capture | tcpdump |
+| Connected devices & open files | ✅ | ✅ (Samba 4.13+) | devices only |
+| What each person can reach | ✅ | ✅ | not yet |
+| Activity history | ✅ | needs Samba `auth_audit` logging (the tool tells you) | not yet |
+| One-click fixes | service, firewall rule, network type, Guest | service, ufw/firewalld | block-all |
 
-## Safe by design
-- Listens on `127.0.0.1` only; every request needs a random token; wrong `Host`/`Origin` is refused.
-- Read-only unless you press a Fix button, confirm the exact commands, and it logs them (`actions.log` in the tool's config folder).
-- The guided test on Windows turns firewall auditing on temporarily and restores the previous setting when it stops (also after a crash, on the next start).
-- Unsigned: Windows SmartScreen, macOS Gatekeeper or an antivirus may warn. Build it from `source/` if you prefer.
+## FAQ
 
-## Honest limits
-Developed and tested on Linux against a real Samba server (unit tests plus live tests and a browser-interface test).
-The Windows and macOS collectors compile and are unit-tested with fixtures, but were not run on real Windows/macOS machines while building.
-If a check misbehaves there, **Save/Copy report** and send it - the error shows inline.
-The access estimate is an estimate (domain groups, ACL edge cases and parent-folder rules are not resolved).
+**The browser didn't open.** Start SMB Doctor again - if it is already running it just opens its page. Or open `last-address.txt` in the settings folder (Windows: `%AppData%\SMBDoctor`) and paste the address into your browser. Your device names and marks are kept in `prefs.json` in the same folder.
 
-## Build and test
+**It says "Limited mode".** It was started without administrator rights. Press **Unlock full access** — your system asks for permission.
+
+**My antivirus blocks SMB Doctor.** It is unsigned and inspects network settings, which security programs are suspicious of.
+Allow it, or build it from source (below).
+
+**Can I run it on a phone?** No — it runs on the computer that *shares* the folder. Your phone is the device it helps.
+
+## Build from source
+
+Needs [Go](https://go.dev) 1.22+ (nothing else — no packages to install).
+
 ```
-cd source
-go test ./...                                                # unit tests
-SMBDOCTOR_INTEGRATION=1 go test ./internal/platform -run Integration   # needs root + a local Samba (Linux)
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o smbdoctor ./cmd/smbdoctor
-GOOS=windows GOARCH=amd64 go build -o smbdoctor.exe ./cmd/smbdoctor     # cross-compile
+go run ./cmd/smbdoctor        # run it
+go test ./...                 # tests
+scripts/build.sh 3.0.1        # all downloads into dist/ (Windows, macOS, Linux; x64 and ARM)
 ```
 
-## Structure (dependencies point down)
-`model` (shared data) <- `core` (pure rules, no I/O) <- `platform` (one collector per OS: Windows via embedded PowerShell,
-Linux via /proc + Samba tools, macOS via system tools) <- `app` (use cases) <- `web` (local server + page) <- `cmd`.
-Rules never call the OS; collectors never decide anything.
+## How it is built
+
+`model` (shared data) ← `core` (pure rules, no I/O) ← `platform` (one collector per OS) ← `app` (use cases) ← `web` (local server + one HTML page) ← `cmd`.
+Rules never touch the OS; collectors never decide anything. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE) — free to use, change and share.

@@ -1,0 +1,10 @@
+# One line-ending style in the repository, so gofmt and the scripts behave the same on every computer.
+* text=auto
+*.go text eol=lf
+*.sh text eol=lf
+*.command text eol=lf
+*.ps1 text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.html text eol=lf
+*.png binary

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMB Doctor</title>
+<style>
+:root{--ink:#0f172a;--tx:#1e293b;--mut:#64748b;--line:#e6e8f0;--bg:#f3f4f9;--card:#fff;--brand:#4f46e5;--brand2:#7c3aed;
+--ok:#047857;--okb:#ecfdf5;--okl:#a7f3d0;--warn:#b45309;--warnb:#fffbeb;--warnl:#fde68a;--bad:#be123c;--badb:#fff1f2;--badl:#fecdd3;--inf:#1d4ed8;--infb:#eff6ff;--infl:#bfdbfe;
+--sh:0 1px 2px rgba(15,23,42,.05),0 10px 30px -12px rgba(15,23,42,.14);--r:18px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.55 "Inter","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+aside{background:linear-gradient(175deg,#0f172a 0%,#1e1b4b 100%);color:#c7cbe0;padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:12px;align-items:center;padding:4px 10px 26px}
+.logo b{display:block;color:#fff;font-size:17px;letter-spacing:-.01em;line-height:1.1}.logo small{color:#8f95b8;font-size:12px}
+.mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px -6px rgba(124,58,237,.7)}
+nav a{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:12px;color:#aab0cf;text-decoration:none;font-weight:500;margin-bottom:3px;cursor:pointer;transition:.15s}
+nav a:hover{background:rgba(255,255,255,.07);color:#fff}nav a.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 0 #a5b4fc}
+.sp{flex:1}.me{margin:0 6px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);font-size:12.5px;color:#aab0cf}
+.me b{color:#fff;display:block;font-size:13.5px;margin-bottom:2px}.me .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:6px}.me .dot.lim{background:#fbbf24}
+main{padding:34px 44px 60px;max-width:1120px;width:100%}
+.top{display:flex;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+h1{font-size:30px;letter-spacing:-.025em;line-height:1.15;margin:0;color:var(--ink)}.sub{color:var(--mut);margin:6px 0 0;max-width:640px}
+.view{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid rgba(230,232,240,.8);padding:24px}
+.card+.card,.card+.grid,.grid+.card{margin-top:18px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 20px;cursor:pointer;display:inline-flex;gap:9px;align-items:center;transition:.15s;color:var(--tx);background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.btn:hover{box-shadow:inset 0 0 0 1px #c9cde0;background:#fafbff}.btn:disabled{opacity:.5;cursor:default}
+.btn.p{color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 8px 22px -8px rgba(99,70,229,.75)}.btn.p:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn.lg{padding:15px 26px;font-size:16px;border-radius:14px}.btn.sm{padding:7px 13px;font-size:13.5px;border-radius:10px}.btn.bad{color:var(--bad)}
+input{font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--tx);outline:0;min-width:0}
+input:focus{border-color:#a5b4fc;box-shadow:0 0 0 4px rgba(99,102,241,.15)}
+label.f{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--tx)}
+.hero{display:grid;grid-template-columns:1fr 300px;gap:30px;align-items:center;background:linear-gradient(135deg,#fff 40%,#f1efff 100%)}
+.hero h2{font-size:26px;letter-spacing:-.02em;line-height:1.2;margin:0 0 10px;color:var(--ink)}.hero p{color:var(--mut);margin:0 0 20px}
+.hero svg.art{width:100%;height:auto}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--brand);font:inherit;font-weight:600;cursor:pointer;padding:0}
+.verdict{display:flex;gap:22px;align-items:center;border:1px solid;flex-wrap:wrap;padding:22px 24px;border-radius:16px}
+.verdict .ic{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;flex:none}.verdict .ic svg{width:34px;height:34px}
+.verdict .t{flex:1;min-width:260px}.verdict .eb{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.verdict h2{margin:0;font-size:23px;line-height:1.25;letter-spacing:-.015em;color:var(--ink)}.verdict p{margin:6px 0 0;color:#475569;white-space:pre-line}
+.t-OK{background:var(--okb);border-color:var(--okl)}.t-OK .ic{background:#d1fae5;color:var(--ok)}.t-OK .eb{color:var(--ok)}
+.t-WARN{background:var(--warnb);border-color:var(--warnl)}.t-WARN .ic{background:#fef3c7;color:var(--warn)}.t-WARN .eb{color:var(--warn)}
+.t-FAIL{background:var(--badb);border-color:var(--badl)}.t-FAIL .ic{background:#ffe4e6;color:var(--bad)}.t-FAIL .eb{color:var(--bad)}
+.t-INFO{background:var(--infb);border-color:var(--infl)}.t-INFO .ic{background:#dbeafe;color:var(--inf)}.t-INFO .eb{color:var(--inf)}
+h3.sec{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:30px 0 12px;font-weight:700}
+.item{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.item>summary{list-style:none;display:flex;gap:14px;align-items:center;padding:15px 18px;cursor:pointer}.item>summary::-webkit-details-marker{display:none}
+.item .bubble{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none}
+.item .bubble svg{width:19px;height:19px}.item .ti{flex:1;font-weight:600;color:var(--ink);line-height:1.35}.item .ti small{display:block;font-weight:400;color:var(--mut);font-size:13.5px}
+.item .chev{color:#a0a6bd;transition:.2s}.item[open]>summary .chev{transform:rotate(90deg)}
+.item .body{padding:0 18px 18px 68px;color:#475569}.pre{white-space:pre-wrap}
+.todo{margin-top:12px;padding:12px 14px;border-radius:12px;background:#f6f7fc;border:1px solid var(--line);white-space:pre-wrap;color:var(--tx)}.todo b{color:var(--ink)}
+.b-OK{background:var(--okb);color:var(--ok)}.b-WARN{background:var(--warnb);color:var(--warn)}.b-FAIL{background:var(--badb);color:var(--bad)}.b-INFO{background:var(--infb);color:var(--inf)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.good{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 18px;color:#475569;font-size:14px}.good div{display:flex;gap:8px;align-items:center}.good svg{width:16px;height:16px;color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;align-items:start}.grid>.card{margin:0!important;padding:20px}
+.dev{display:flex;flex-direction:column;gap:14px}.dev .hd{display:flex;gap:14px;align-items:center}
+.av{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:#eef0ff;color:var(--brand);flex:none}.av svg{width:25px;height:25px}
+.dev h4{margin:0;font-size:16.5px;color:var(--ink);line-height:1.25}.dev .m{color:var(--mut);font-size:13.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px}.kv span:nth-child(odd){color:var(--mut)}
+.acc{display:grid;gap:6px}.acc div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px;padding:8px 12px;border-radius:10px;background:#f6f7fc}
+.l-Full{background:var(--badb);color:var(--bad)}.l-Change{background:var(--warnb);color:var(--warn)}.l-Read{background:var(--infb);color:var(--inf)}.l-None{background:#eef0f4;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{display:flex;gap:14px;padding:18px;border-radius:16px;border:1px solid var(--line);background:#fff;opacity:.55;transition:.25s}
+.step.on{opacity:1;border-color:#c7c9fb;box-shadow:0 10px 26px -14px rgba(79,70,229,.55)}.step.done{opacity:1}
+.step .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#eef0ff;color:var(--brand);flex:none}.step.done .n{background:var(--okb);color:var(--ok)}
+.step b{color:var(--ink);display:block}.step span{color:var(--mut);font-size:13.5px}
+.radar{position:relative;width:150px;height:150px;margin:6px auto 0;display:grid;place-items:center}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);opacity:0;animation:ping 2.4s ease-out infinite}.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+@keyframes ping{0%{transform:scale(.35);opacity:.55}100%{transform:scale(1);opacity:0}}
+.radar .core{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 10px 26px -8px rgba(99,70,229,.8)}
+.live{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.tl .ev{display:flex;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);align-items:center}.tl .ev:last-child{border:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 4px #f1f2f8}.d-Success{background:#10b981}.d-FAILED{background:#f43f5e}.d-Guest{background:#f59e0b}
+.ev .w{flex:1;min-width:0}.ev .w b{color:var(--ink)}.ev .w small{display:block;color:var(--mut)}.ev time{color:var(--mut);font-size:13px;white-space:nowrap}
+.seg{display:inline-flex;background:#e9ebf4;border-radius:12px;padding:4px}.seg button{border:0;background:none;font:inherit;font-weight:600;color:var(--mut);padding:7px 15px;border-radius:9px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.addr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:12px;background:#f6f7fc;border:1px solid var(--line);margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;word-break:break-all}
+.cmd{background:#0f172a;color:#e2e8f0;border-radius:14px;padding:16px 18px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+ol.how{margin:0;padding:0;list-style:none;counter-reset:s}ol.how li{counter-increment:s;display:flex;gap:14px;margin:0 0 12px;align-items:flex-start}
+ol.how li:before{content:counter(s);width:28px;height:28px;border-radius:50%;background:#eef0ff;color:var(--brand);font-weight:700;display:grid;place-items:center;flex:none;font-size:13.5px}
+.tog{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line)}.tog:last-child{border:0}.tog b{display:block;color:var(--ink)}.tog span{color:var(--mut);font-size:13.5px}
+.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%;padding:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#cfd3e4;transition:.2s}.sw i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked+i{background:linear-gradient(135deg,var(--brand),var(--brand2))}.sw input:checked+i:after{transform:translateX(20px)}
+.banner{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;margin-bottom:22px;background:var(--warnb);border:1px solid var(--warnl);color:#78350f;flex-wrap:wrap}.banner b{color:#78350f}.banner .sp{flex:1}
+.empty{text-align:center;padding:46px 20px;color:var(--mut)}.empty svg.i{width:46px;height:46px;color:#b6bbd3;stroke-width:1.4}.empty h4{margin:14px 0 4px;color:var(--ink);font-size:17px}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #e3e5f6;border-top-color:var(--brand);animation:sp 1s linear infinite;margin:0 auto 18px}@keyframes sp{to{transform:rotate(1turn)}}
+#scrim{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+#scrim.on{display:flex}
+#scrim .box{background:#fff;border-radius:22px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:28px;box-shadow:0 30px 80px -20px rgba(15,23,42,.5);animation:rise .25s ease both}
+#scrim h3{margin:0 0 14px;font-size:20px;color:var(--ink);letter-spacing:-.01em}
+#toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:30}
+.toast{background:var(--ink);color:#fff;padding:13px 18px;border-radius:14px;max-width:380px;box-shadow:0 14px 34px -10px rgba(15,23,42,.5);animation:rise .3s ease both}.toast.bad{background:#9f1239}.toast.ok{background:#047857}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px;gap:4px}.logo{padding:0 10px 0 4px}nav{display:flex;flex-wrap:wrap;gap:2px}nav a{padding:8px 10px;font-size:13.5px}nav a span{display:none}.me,aside .sp{display:none}main{padding:22px 16px 50px}.hero{grid-template-columns:1fr}.hero svg.art{display:none}.steps{grid-template-columns:1fr}}
+@media(max-width:600px){.item .chip{display:none}.verdict{padding:18px}.top{margin-bottom:16px}h1{font-size:25px}}
+.sw input:focus-visible+i,nav a:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside>
+  <div class="logo"><div class="mark" id="mark"></div><div><b>SMB Doctor</b><small>Shared folder helper</small></div></div>
+  <nav id="nav"></nav><div class="sp"></div>
+  <div class="me" id="me"><b>This computer</b>loading...</div>
+ </aside>
+ <main><div id="banner"></div><div id="view" class="view"></div></main>
+</div>
+<div id="scrim"><div class="box" id="box" role="dialog" aria-modal="true"></div></div><div id="toasts" role="status" aria-live="polite"></div>
+<script>
+const T=new URLSearchParams(location.search).get('t')||'';
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',VIEWS={};
+let INFO={},DIAG=null,checking=false,poll=null,devTimer=null,wTimer=null,seen=null,TEST={state:'idle'},ACT={days:7,bad:false};
+const ICON={
+ check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+ alert:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+ x:'<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+ info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+ phone:'<rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+ pc:'<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+ folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
+ pulse:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+ users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ sliders:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+ lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ unlock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+ play:'<polygon points="6 3 20 12 6 21 6 3"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+ copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+ chev:'<polyline points="9 18 15 12 9 6"/>',
+ eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+ wand:'<path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/>',
+ refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+ power:'<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>',
+ pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ plug:'<path d="M12 22v-5"/><path d="M9 7V2M15 7V2"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/>'};
+/* replaceChildren that also accepts arrays and ignores false/null (like h() does) */
+{const rc=Element.prototype.replaceChildren;Element.prototype.replaceChildren=function(...k){rc.call(this,...k.flat(9).filter(x=>x!=null&&x!==false))}}
+function ic(n,c){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i '+(c||''));s.innerHTML=ICON[n]||'';return s}
+function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(const k of kids.flat(9)){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
+async function api(p,b){const r=await fetch(p,{method:b!==undefined?'POST':'GET',headers:{'X-Token':T,'Content-Type':'application/json'},body:b!==undefined?JSON.stringify(b):undefined}).catch(()=>{throw new Error('SMB Doctor is not running any more - start it again.')});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===403?'This page belongs to an earlier run - open the address SMB Doctor shows now.':(j.error||r.statusText));return j}
+let PREFS={};
+const store={get(k,d){const v=PREFS[k];return v===undefined?d:v},set(k,v){PREFS[k]=v;api('/api/prefs',PREFS).catch(()=>{})}};
+const btn=(label,o={})=>h('button',{class:('btn '+(o.kind||'')+' '+(o.size||'')).trim(),disabled:o.disabled,id:o.id,onclick:o.onclick},o.icon&&ic(o.icon),label);
+const chip=(t,tone)=>h('span',{class:'chip b-'+tone},t);
+const sev={FAIL:['Problem','x'],WARN:['Worth fixing','alert'],INFO:['Good to know','info'],OK:['All good','check']};
+function toast(m,k){const t=h('div',{class:'toast '+(k||'')},m);$('toasts').append(t);setTimeout(()=>t.remove(),7000)}
+function modal(title,body,buttons){$('box').replaceChildren(h('h3',{},title),body,h('div',{class:'row',style:'margin-top:20px;justify-content:flex-end'},buttons.map(x=>btn(x.label,{kind:x.primary?'p':'',onclick:()=>{$('scrim').classList.remove('on');x.fn&&x.fn()}}))));$('scrim').classList.add('on');const bs=$('box').querySelectorAll('button');if(bs.length)bs[bs.length-1].focus()}
+$('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))$('scrim').classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('scrim').classList.remove('on')});
+const rel=i=>{if(!i)return'';const s=(Date.now()-new Date(i))/1000;if(s<60)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return new Date(i).toLocaleDateString()};
+const dur=s=>{s=+s||0;const m=Math.floor(s/60);return m>59?Math.floor(m/60)+' h '+m%60+' min':m?m+' min':s+' s'};
+const first=t=>(t||'').split('\n')[0];
+const empty=(i,t,s)=>h('div',{class:'empty'},ic(i),h('h4',{},t),h('div',{},s));
+const pageTop=(t,s,...acts)=>h('div',{class:'top'},h('div',{},h('h1',{},t),s&&h('p',{class:'sub'},s)),h('div',{class:'sp'}),acts);
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Copied','ok'),()=>toast('Could not copy - select the text and copy it by hand','bad'));
+const sw=(on,fn)=>{const i=h('input',{type:'checkbox'});i.checked=!!on;i.addEventListener('change',()=>fn(i.checked,i));return h('label',{class:'sw'},i,h('i'))};
+const known=()=>store.get('devices',{}),OSN=()=>({windows:'Windows',macos:'macOS',linux:'Linux'}[INFO.os]||INFO.os||'');
+
+/* ------------ shell ------------ */
+const PAGES=[['check','Check','pulse'],['test','Test with phone','phone'],['devices','Devices','users'],['activity','Activity','clock'],['folders','Folders','folder'],['safe','Share safely','shield'],['settings','Settings','sliders']];
+$('mark').append(ic('pulse'));
+$('nav').replaceChildren(...PAGES.map(([k,n,i])=>h('a',{'data-p':k,href:'#'+k},ic(i),h('span',{},n))));
+function stopLive(){clearInterval(poll);poll=null;clearInterval(devTimer);devTimer=null}
+function route(){stopLive();const p=(location.hash||'#check').slice(1),pg=PAGES.some(x=>x[0]===p)?p:'check';
+ for(const a of $('nav').children)a.classList.toggle('on',a.dataset.p===pg);const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';VIEWS[pg]();
+ if(pg==='test'&&TEST.state==='running')pollTest()}
+addEventListener('hashchange',route);
+
+/* ------------ 1. Check ------------ */
+const ART=()=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 300 220');s.setAttribute('class','art');s.innerHTML='<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><ellipse cx="150" cy="196" rx="110" ry="10" fill="#e4e1fb"/><path d="M40 70a14 14 0 0 1 14-14h50l16 18h96a14 14 0 0 1 14 14v84a14 14 0 0 1-14 14H54a14 14 0 0 1-14-14z" fill="url(#g1)"/><path d="M40 98h226v66a14 14 0 0 1-14 14H54a14 14 0 0 1-14-14z" fill="#fff" opacity=".18"/><rect x="196" y="22" width="70" height="128" rx="14" fill="#fff" stroke="#c7c9fb" stroke-width="3"/><rect x="204" y="36" width="54" height="96" rx="6" fill="#eef0ff"/><circle cx="231" cy="141" r="3" fill="#c7c9fb"/><path d="M216 84l10 10 20-22" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 120c14-14 38-14 52 0M132 132c8-8 24-8 32 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>';return s};
+const MSGS=['Looking at your network...','Checking the sharing service...','Reading firewall rules...','Looking for security software that blocks sharing...','Checking recent connection attempts...'];
+async function runCheck(ip){checking=true;VIEWS.check();let i=0;const iv=setInterval(()=>{const e=$('say');if(e)e.textContent=MSGS[++i%MSGS.length]},2600);
+ try{DIAG=await api('/api/diagnose',{clientIp:ip||''})}catch(e){toast(e.message,'bad');DIAG=null}clearInterval(iv);checking=false;if((location.hash||'#check')==='#check')VIEWS.check()}
+async function fixFlow(f){
+ if(!f.fixId||f.fixId==='manual-guide')return modal(f.title,h('div',{},h('p',{class:'pre',style:'margin-top:0'},f.detail),h('div',{class:'todo'},h('b',{},'What to do'),'\n',f.fixText)),[{label:'Got it',primary:1}]);
+ let p;try{p=await api('/api/fixplan?id='+encodeURIComponent(f.fixId)+'&arg='+encodeURIComponent(f.fixArg||''))}catch(e){return toast(e.message,'bad')}
+ if(!p.automatic)return modal(f.title,h('div',{class:'todo'},f.fixText),[{label:'Got it',primary:1}]);
+ modal(p.plan.title,h('div',{},h('p',{style:'margin-top:0'},'This is exactly what will be done:'),h('div',{class:'cmd'},p.plan.commands.join('\n')),p.plan.warning&&h('div',{class:'banner',style:'margin:14px 0 0'},ic('alert'),p.plan.warning)),
+  [{label:'Cancel'},{label:'Do it',primary:1,fn:async()=>{try{const r=await api('/api/fix',{id:f.fixId,arg:f.fixArg||''});toast(r.message,'ok');runCheck(DIAG&&DIAG.facts.clientIp)}catch(e){toast(e.message,'bad')}}}])}
+function findingCard(f){const[l,i]=sev[f.severity],more=(f.detail||'').split('\n').slice(1).join('\n').trim();
+ return h('details',{class:'item'},h('summary',{},h('div',{class:'bubble b-'+f.severity},ic(i)),h('div',{class:'ti'},f.title,f.detail&&h('small',{},first(f.detail))),chip(l,f.severity),ic('chev','chev')),
+  h('div',{class:'body'},more&&h('div',{class:'pre'},more),f.fixText&&h('div',{class:'todo'},h('b',{},'What to do'),'\n',f.fixText),
+   f.fixId&&h('div',{style:'margin-top:12px'},btn(f.fixId==='manual-guide'?'Show me how':'Fix it for me',{kind:'p',size:'sm',icon:f.fixId==='manual-guide'?'eye':'wand',onclick:()=>fixFlow(f)}))))}
+VIEWS.check=()=>{const v=$('view');
+ if(checking)return v.replaceChildren(pageTop('Checking...'),h('div',{class:'card empty'},h('div',{class:'spin'}),h('h4',{id:'say'},MSGS[0]),h('div',{},'This can take up to a minute. Nothing is changed.')));
+ if(!DIAG){const ip=h('input',{id:'cip',placeholder:'e.g. 192.168.1.20',style:'width:200px'}),more=h('div',{style:'display:none;margin-top:14px'},h('label',{class:'f'},'Your phone\'s address (optional)'),ip,h('div',{class:'sub',style:'font-size:13px'},'On the phone: Settings > Wi-Fi > tap your network > IP address.'));
+  return v.replaceChildren(pageTop('Check your shared folder'),h('div',{class:'card hero'},h('div',{},h('h2',{},'Can\'t open your shared folder from your phone?'),h('p',{},'One click finds what is blocking it - firewall, security software, wrong address, wrong password - and offers to fix it.'),
+   h('div',{class:'row'},btn('Check my shared folder',{kind:'p lg',id:'go',icon:'play',onclick:()=>runCheck(ip.value.trim())}),h('button',{class:'link',onclick:e=>{more.style.display='block';e.target.remove()}},'Add my phone\'s address')),more),ART()),
+   h('h3',{class:'sec'},'Want to see it live?'),h('div',{class:'card row',style:'justify-content:space-between'},h('div',{},h('b',{style:'color:var(--ink)'},'Test with your phone'),h('div',{class:'sub',style:'margin:2px 0 0'},'Watch live whether your phone\'s connection arrives and what happens to it.')),btn('Start the phone test',{icon:'phone',onclick:()=>{location.hash='#test'}})))}
+ const d=DIAG,r=d.root,lv=r.level,fs=d.findings,f0=r.finding,rest=fs.filter(f=>(f.severity==='FAIL'||f.severity==='WARN')&&f!==f0&&!(f0&&f.id===f0.id)),info=fs.filter(f=>f.severity==='INFO'&&!(f0&&f.id===f0.id)),ok=fs.filter(f=>f.severity==='OK');
+ const head={FAIL:'Most likely cause',WARN:'Worth a look',OK:'All clear',INFO:''}[lv],icon={FAIL:'x',WARN:'alert',OK:'check',INFO:'info'}[lv];
+ const title=f0?f0.title:'Everything on this computer looks right',sub=f0?first(f0.detail):'If a device still can\'t open the folder, run the phone test - it shows whether the connection even arrives.';
+ const acts=[],auto=f0&&f0.fixId&&f0.fixId!=='manual-guide';if(f0&&f0.id==='admin')acts.push(btn('Unlock full access',{kind:'p',icon:'unlock',onclick:elevate}));else if(f0&&(f0.fixId||f0.fixText))acts.push(btn(auto?'Fix it for me':'Show me what to do',{kind:'p',icon:auto?'wand':'eye',onclick:()=>fixFlow(f0)}));
+ if(lv==='OK')acts.push(btn('Test with my phone',{kind:'p',icon:'phone',onclick:()=>{location.hash='#test'}}));
+ acts.push(btn('Check again',{icon:'refresh',onclick:()=>runCheck(d.facts.clientIp)}),btn('Download report',{icon:'down',onclick:()=>{const L=[r.text,''];for(const f of fs)L.push('['+f.severity+'] '+f.title,f.detail||'',f.fixText?'What to do: '+f.fixText:'','');h('a',{href:URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'})),download:'smb-doctor-report.txt'}).click()}}));
+ v.replaceChildren(pageTop('Your results',new Date().toLocaleString()),h('div',{class:'card verdict t-'+lv},h('div',{class:'ic'},ic(icon)),h('div',{class:'t'},head&&h('div',{class:'eb'},head),h('h2',{},title),h('p',{},sub),h('div',{class:'row',style:'margin-top:16px'},acts))),
+  rest.length>0&&h('h3',{class:'sec'},'Also worth fixing'),rest.map(findingCard),
+  info.length>0&&h('h3',{class:'sec'},'Good to know'),info.map(findingCard),
+  ok.length>0&&h('h3',{class:'sec'},'What is working'),ok.length>0&&h('div',{class:'card'},h('div',{class:'good'},ok.map(f=>h('div',{},ic('check'),f.title)))))};
+
+/* ------------ 2. Phone test ------------ */
+const liveChips=()=>{const src=(TEST.res&&TEST.res.sources)||[];return src.length?src.map(s=>chip(s.ip+'  ·  '+s.attempts+' request'+(s.attempts>1?'s':'')+(s.answered?'  ·  accepted':s.blocked?'  ·  blocked':''),s.blocked&&!s.answered?'FAIL':s.answered?'OK':'WARN')):[h('span',{class:'sub'},'Nothing has arrived yet...')]};
+VIEWS.test=()=>{const v=$('view'),st=TEST.state,step=(n,t,s,on,done)=>h('div',{class:'step'+(on?' on':'')+(done?' done':'')},h('div',{class:'n'},done?'✓':n),h('div',{},h('b',{},t),h('span',{},s)));
+ const ip=h('input',{id:'tip',placeholder:'e.g. 192.168.1.20',style:'width:200px',value:TEST.ip||''});
+ v.replaceChildren(pageTop('Test with your phone','Watch live what happens when your phone tries to open the folder.'),
+  h('div',{class:'steps'},step(1,'Start the test','Press the button',st==='idle',st!=='idle'),step(2,'Try on your phone','Open the shared folder 3 or 4 times',st==='running'||st==='working',st==='done'),step(3,'See the answer','We explain what we saw',st==='done',false)),
+  h('div',{class:'card',style:'margin-top:18px;text-align:center'},
+   st==='idle'&&h('div',{},h('div',{class:'radar'},h('div',{class:'core'},ic('phone'))),h('div',{class:'row',style:'justify-content:center;margin-top:20px;align-items:flex-end'},h('div',{style:'text-align:left'},h('label',{class:'f'},'Phone address (optional)'),ip),btn('Start the test',{kind:'p lg',id:'tstart',icon:'play',onclick:startTest}))),
+   st==='running'&&h('div',{},h('div',{class:'radar'},h('i'),h('i'),h('i'),h('div',{class:'core'},ic('phone'))),h('h2',{style:'margin:14px 0 4px;color:var(--ink)'},'Listening - try the phone now'),h('div',{class:'sub',style:'margin:0 auto'},'Open the shared folder on your phone a few times.'),h('div',{class:'live',id:'livebox'},liveChips()),h('div',{style:'margin-top:20px'},btn('I tried it - show the answer',{kind:'p lg',id:'tstop',icon:'stop',onclick:stopTest}))),
+   st==='working'&&h('div',{class:'empty'},h('div',{class:'spin'}),h('h4',{},'Working out what happened...')),
+   st==='done'&&(()=>{const o=TEST.out,vd=o.verdict,i={FAIL:'x',WARN:'alert',OK:'check',INFO:'info'}[vd.level];return h('div',{style:'text-align:left'},h('div',{class:'verdict t-'+vd.level},h('div',{class:'ic'},ic(i)),h('div',{class:'t'},h('h2',{},vd.title),h('p',{},vd.text))),h('div',{class:'todo',style:'margin-top:16px'},h('b',{},'What this means\n'),vd.next),h('div',{class:'live'},liveChips()),
+    h('div',{class:'row',style:'margin-top:18px'},btn('See the full check',{kind:'p',icon:'pulse',onclick:()=>{DIAG=o.diagnosis;location.hash='#check'}}),btn('Test again',{icon:'refresh',onclick:()=>{TEST={state:'idle'};VIEWS.test()}})))})()))};
+function pollTest(){clearInterval(poll);poll=setInterval(async()=>{try{const s=await api('/api/trace/status');if(s.running){TEST.res=s.result;const b=$('livebox');if(b)b.replaceChildren(...liveChips())}else if(TEST.state==='running'){stopTest()}}catch(e){}},2500)}
+async function startTest(){const b=$('tstart');if(b){if(b.disabled)return;b.disabled=true}const ip=($('tip').value||'').trim();TEST.ip=ip;try{TEST.res=await api('/api/trace/start',{clientIp:ip});TEST.state='running';VIEWS.test();pollTest()}catch(e){toast(e.message,'bad');if(b)b.disabled=false}}
+async function stopTest(){clearInterval(poll);TEST.state='working';VIEWS.test();try{TEST.out=await api('/api/trace/stop',{});TEST.res=TEST.out.result;TEST.state='done'}catch(e){toast(e.message,'bad');TEST.state='idle'}VIEWS.test()}
+
+/* ------------ 3. Devices ------------ */
+VIEWS.devices=async(quiet)=>{const v=$('view');if(!quiet)v.replaceChildren(pageTop('Devices','Everyone connected to your shared folders right now.'),h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Looking...')));
+ let c;try{c=await api('/api/connected');c.sessions=c.sessions||[];c.files=c.files||[]}catch(e){if(quiet)return;return v.replaceChildren(pageTop('Devices'),h('div',{class:'card'},empty('info','Not available here',e.message)))}
+ if((location.hash||'')!=='#devices')return;
+ const K=known(),LIVE=store.get('live',true);
+ const cards=c.sessions.map(s=>{const key=s.mac||s.client,k=K[key]||{},name=k.name||s.device||'Unknown device',guest=/GUEST/.test(s.kind||''),mine=!!k.mine,mf=c.files.filter(f=>f.client===s.client),acc=h('div',{class:'acc'},h('div',{},'Loading...'));
+  const det=h('details',{class:'item',style:'border:0;margin:0'},h('summary',{style:'padding:6px 0'},h('span',{class:'link'},'What can '+(/^\(/.test(s.user)?'they':(s.user.split('\\').pop()||'they'))+' reach?'),ic('chev','chev')),h('div',{style:'padding:8px 0 0'},acc,mf.length>0&&h('div',{style:'margin-top:12px'},h('div',{class:'sub',style:'font-size:13px;margin-bottom:6px'},'Files open right now'),mf.map(f=>h('div',{class:'addr',style:'font-family:inherit;font-size:13px'},f.path)))));
+  det.addEventListener('toggle',async()=>{if(!det.open||det.dataset.l)return;det.dataset.l=1;try{const a=await api('/api/access?user='+encodeURIComponent(s.user));acc.replaceChildren(...(a.rows||[]).map(r=>h('div',{},h('span',{},r.share),h('span',{class:'chip l-'+r.effective},r.effective))),h('div',{class:'sub',style:'font-size:12px;margin-top:4px'},a.note||''))}catch(e){acc.replaceChildren(h('div',{},e.message))}});
+  return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av'},ic(s.kind&&/Phone/.test(s.kind)?'phone':'pc')),h('div',{style:'flex:1;min-width:0'},h('h4',{},name),h('div',{class:'m'},s.client)),guest?chip('No password','WARN'):mine?chip('Mine','OK'):chip('Not marked','INFO')),
+   h('div',{class:'kv'},h('span',{},'Signed in as'),h('span',{},s.user&&s.user[0]!=='('?s.user:'not shown by macOS'),h('span',{},'Connected'),h('span',{},dur(s.connectedSec)),h('span',{},'Open files'),h('span',{},String(s.opens||0))),det,
+   h('div',{class:'row'},btn(mine?'Not mine':'This is mine',{size:'sm',icon:'check',onclick:()=>{K[key]=Object.assign(k,{mine:!mine});store.set('devices',K);VIEWS.devices()}}),
+    btn('Rename',{size:'sm',icon:'pencil',onclick:()=>{const i=h('input',{value:k.name||s.device||'',placeholder:'e.g. Mom\'s phone',style:'width:100%'});modal('Name this device',i,[{label:'Cancel'},{label:'Save',primary:1,fn:()=>{K[key]=Object.assign(k,{name:i.value.trim()});store.set('devices',K);VIEWS.devices()}}])}}),
+    btn('Disconnect',{size:'sm',kind:'bad',icon:'power',onclick:()=>modal('Disconnect '+name+'?',h('p',{style:'margin:0'},'They can reconnect unless you also change the share permissions or the password.'),[{label:'Cancel'},{label:'Disconnect',primary:1,fn:async()=>{try{await api('/api/disconnect',{id:s.id});toast('Disconnected','ok');VIEWS.devices()}catch(e){toast(e.message,'bad')}}}])})))});
+ v.replaceChildren(pageTop('Devices',c.sessions.length?c.sessions.length+' connected right now':'Everyone connected to your shared folders right now.',h('div',{class:'row',style:'gap:10px'},h('span',{class:'sub',style:'margin:0'},'Live'),sw(LIVE,on=>{store.set('live',on);arm()}))),
+  cards.length?h('div',{class:'grid'},cards):h('div',{class:'card'},empty('plug','Nobody is connected right now','When a phone or computer opens your shared folder, it appears here. Turn on "Alert me" in Settings to be told.')));arm()};
+function arm(){clearInterval(devTimer);devTimer=null;if(store.get('live',true)&&location.hash==='#devices')devTimer=setInterval(()=>{if(!$('scrim').classList.contains('on')&&!$('view').querySelector('details[open]'))VIEWS.devices(true)},8000)}
+
+/* ------------ 4. Activity ------------ */
+VIEWS.activity=async()=>{const v=$('view'),seg=h('div',{class:'seg'},[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([d,l])=>h('button',{class:ACT.days===d?'on':'',onclick:()=>{ACT.days=d;VIEWS.activity()}},l)));
+ const only=h('div',{class:'row',style:'gap:10px'},h('span',{class:'sub',style:'margin:0'},'Only problems'),sw(ACT.bad,on=>{ACT.bad=on;VIEWS.activity()})),hd=()=>pageTop('Activity','Who tried to connect, and what happened.',seg,only);
+ v.replaceChildren(hd(),h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Reading the logs...')));
+ let ev;try{ev=(await api('/api/history?days='+ACT.days))||[]}catch(e){return v.replaceChildren(pageTop('Activity'),h('div',{class:'card'},empty('info','Not available here',e.message)))}
+ if(ACT.bad)ev=ev.filter(e=>e.result==='FAILED');
+ v.replaceChildren(hd(),h('div',{class:'card'},ev.length?h('div',{class:'tl'},ev.slice(0,300).map(e=>{const guest=/^Guest/.test(e.reason),k=e.result==='FAILED'?'FAILED':guest?'Guest':'Success';
+  return h('div',{class:'ev'},h('div',{class:'dot d-'+k}),h('div',{class:'w'},h('b',{},(e.user||'').split('\\').pop()||'unknown'),h('small',{},e.from+(e.device?'  ·  '+e.device:'')+(e.auth?'  ·  '+e.auth:''))),
+   e.result==='FAILED'?chip(e.reason||'refused','FAIL'):guest?chip('Guest, no password','WARN'):chip('Signed in','OK'),h('time',{title:new Date(e.time).toLocaleString()},rel(e.time)))})):
+  empty('clock','Nothing recorded','No sign-ins in this time. On Linux, Samba must have login logging on - the Check page tells you how.')))};
+
+/* ------------ 5. Folders ------------ */
+VIEWS.folders=async()=>{const v=$('view');v.replaceChildren(pageTop('Folders','What you share, and who can open it.'),h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Looking...')));
+ let S,W;try{[S,W]=await Promise.all([api('/api/shares'),api('/api/where')]);S=S||[]}catch(e){return v.replaceChildren(pageTop('Folders'),h('div',{class:'card'},empty('info','Not available here',e.message)))}
+ const cards=S.map(s=>{const risky=(s.risks||[]).length>0;return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av',style:risky?'background:var(--warnb);color:var(--warn)':'background:var(--okb);color:var(--ok)'},ic(risky?'unlock':'lock')),
+   h('div',{style:'flex:1;min-width:0'},h('h4',{},s.name),h('div',{class:'m'},s.path+(s.exists?'':'  (missing!)'))),chip(risky?'Open wider than needed':'Private',risky?'WARN':'OK')),
+   h('div',{class:'sub',style:'margin:0;font-size:13.5px;white-space:pre-line'},(s.perms||[]).join('\n')),risky&&h('div',{class:'todo'},h('b',{},'Heads up\n'),'• '+s.risks.join('\n• ')),
+   h('div',{class:'row'},btn('See what is inside',{size:'sm',icon:'eye',onclick:()=>preview(s.name)})))});
+ const holder=h('div',{id:'phonecard'},h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Getting the details for your phone...')));
+ v.replaceChildren(pageTop('Folders','What you share, and who can open it.'),S.length>0&&holder,cards.length?h('div',{class:'grid',style:'margin-top:16px'},cards):h('div',{class:'card'},empty('folder','No shared folders','Use "Share safely" to share one.')));
+ if(S.length>0){try{const c=await api('/api/phonecard');if(location.hash==='#folders')holder.replaceChildren(phoneCard(c,S,W))}catch(e){holder.replaceChildren(h('div',{class:'card'},empty('info','Could not get the phone details',e.message)))}}};
+function field(label,value,note,copyable){return h('div',{class:'addr'},h('span',{},h('b',{},label+':  '),value,note&&h('span',{class:'sub',style:'margin-left:8px;font-size:12.5px'},note)),copyable&&btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy(value)}))}
+function phoneCard(c,S,W){
+ const best=c.addresses.length?c.addresses[0]:null,ip=best?best.ip:(W.ip||'');
+ const rows=[field('Type',c.type,'(pick it in the list at the top of the form)',false)];
+ c.addresses.forEach((a,i)=>rows.push(field(i===0?'Address (IP)':'Other address',a.ip,(a.network?'on "'+a.network+'"':'')+(i===0&&c.addresses.length>1?' - use the one on the same Wi-Fi as the phone':''),true)));
+ if(!c.addresses.length&&ip)rows.push(field('Address (IP)',ip,'',true));
+ rows.push(field('Port',String(c.port),'',true));
+ rows.push(c.accounts.length?field('User name',c.accounts[0],c.accounts.length>1?'or: '+c.accounts.slice(1).join(', '):'',true):field('User name','your account name on this computer','',false));
+ rows.push(field('Password','the password of that account','(you can switch the password off to sign in anonymously - not recommended)',false));
+ rows.push(field('Display name',c.displayName||'My computer','(any name you like)',!!c.displayName));
+ return h('div',{class:'card'},h('h3',{style:'margin:0 0 4px;color:var(--ink)'},'Add this computer on your phone'),
+  h('div',{class:'sub',style:'margin:0 0 10px'},'In "My Files" (Samsung), add network storage and fill the form like this:'),
+  rows,
+  c.warnings.length>0&&h('div',{class:'todo'},h('b',{},'This will stop the phone from connecting\n'),'• '+c.warnings.join('\n• ')+'\nOpen the Check page to fix it.'),
+  c.guestOn&&h('div',{class:'todo'},h('b',{},'The Guest account is on\n'),'Anyone on your network could open a folder that is shared with everyone. Signing in anonymously is not recommended.'),
+  c.shares.length>0&&h('div',{class:'sub',style:'font-size:13px;margin-top:12px'},'After it connects, the phone lists these folders: '+c.shares.join(', ')+'.'),
+  h('details',{style:'margin-top:12px'},h('summary',{class:'link',style:'cursor:pointer'},'Other apps and computers'),
+   h('div',{class:'sub',style:'margin:8px 0'},'iPhone "Files", VLC and many other apps use an address like the first line. On a Windows computer type the second form into File Explorer.'),
+   S.map(s=>h('div',{class:'addr'},h('span',{},'smb://'+ip+'/'+encodeURIComponent(s.name)),btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy('smb://'+ip+'/'+encodeURIComponent(s.name))}))),
+   S.map(s=>h('div',{class:'addr'},h('span',{},'\\\\'+ip+'\\'+s.name),btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy('\\\\'+ip+'\\'+s.name)})))),
+  h('div',{class:'sub',style:'font-size:13px;margin-top:12px'},'If this computer\'s address ever changes, the phone must be updated - the Check page warns you.'))}
+async function preview(n){try{const p=await api('/api/preview?share='+encodeURIComponent(n));modal(n,h('div',{},h('div',{class:'sub',style:'margin:0 0 10px'},'This is what a person with access sees at the top level of '+p.path),h('div',{class:'cmd'},(p.entries||[]).map(e=>(e.dir?'📁 ':'📄 ')+e.name).join('\n')||'(empty)')),[{label:'Close',primary:1}])}catch(e){toast(e.message,'bad')}}
+
+/* ------------ 6. Share safely ------------ */
+VIEWS.safe=()=>{const v=$('view'),n=h('input',{id:'wname',placeholder:'Docs',style:'width:100%'}),p=h('input',{id:'wpath',placeholder:INFO.goos==='windows'?'C:\\Shared':'/srv/shared',style:'width:100%'}),u=h('input',{id:'wuser',placeholder:'phone',style:'width:100%'}),out=h('div',{id:'wout'});
+ v.replaceChildren(pageTop('Share a folder safely','Share one folder with one named person - not with everyone.'),
+  h('div',{class:'card'},h('div',{class:'grid',style:'grid-template-columns:repeat(auto-fit,minmax(200px,1fr))'},h('div',{},h('label',{class:'f'},'Name of the share'),n),h('div',{},h('label',{class:'f'},'Folder'),p),h('div',{},h('label',{class:'f'},'New username'),u)),
+   h('div',{style:'margin-top:18px'},btn('Show me the steps',{kind:'p',id:'wgo',icon:'wand',onclick:async()=>{try{const x=await api('/api/wizard?'+new URLSearchParams({name:n.value.trim(),path:p.value.trim(),user:u.value.trim()}));
+    out.replaceChildren(h('h3',{class:'sec'},x.title),INFO.goos==='darwin'?h('div',{class:'card'},h('ol',{class:'how'},x.commands.map(c=>h('li',{},c)))):h('div',{},h('div',{class:'cmd'},x.commands.join('\n')),h('div',{style:'margin-top:12px'},btn('Copy all steps',{icon:'copy',onclick:()=>copy(x.commands.join('\n'))}))),x.warning&&h('div',{class:'banner',style:'margin-top:14px'},ic('alert'),x.warning))}catch(e){toast(e.message,'bad')}}}))),out)};
+
+/* ------------ 7. Settings ------------ */
+VIEWS.settings=async()=>{const v=$('view');let S={};try{S=await api('/api/settings')}catch(e){}
+ const row=(t,s,ctl)=>h('div',{class:'tog'},h('div',{},h('b',{},t),h('span',{},s)),ctl);
+ v.replaceChildren(pageTop('Settings'),h('div',{class:'card'},
+  row('Open SMB Doctor when I sign in','The page opens by itself each time you start your computer.'+(INFO.goos==='windows'?'':' It starts in limited mode; "Unlock full access" asks for your password.'),sw(S.autostart,async(on,el)=>{try{await api('/api/settings',{autostart:on});toast(on?'Will open when you sign in':'Turned off','ok')}catch(e){el.checked=!on;toast(e.message,'bad')}})),
+  row('Alert me about new devices','A pop-up when a device you have not marked as yours connects. Keep this page open.',sw(store.get('watch',false),on=>{store.set('watch',on);armWatch();if(on&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission()})),
+  !INFO.privileged&&row('Full access','Needed for connections, logs and fixes.',btn('Unlock full access',{kind:'p',size:'sm',icon:'unlock',onclick:elevate}))),
+  h('div',{class:'card'},h('h3',{style:'margin:0 0 10px;color:var(--ink)'},'About'),h('div',{class:'kv'},h('span',{},'Version'),h('span',{},INFO.version||''),h('span',{},'System'),h('span',{},OSN()),h('span',{},'Computer'),h('span',{},INFO.hostname||''),h('span',{},'Settings and log'),h('span',{},S.dataDir||'')),
+   h('p',{class:'sub',style:'margin:14px 0'},'Everything stays on this computer. Nothing is sent anywhere. Changes are only made after you confirm, and are written to the log.'),btn('Quit SMB Doctor',{kind:'bad',id:'quit',icon:'power',onclick:()=>modal('Quit SMB Doctor?',h('p',{style:'margin:0'},'This stops the program. A running phone test is stopped and its settings restored.'),[{label:'Cancel'},{label:'Quit',primary:1,fn:async()=>{try{await api('/api/quit',{})}catch(e){}document.body.replaceChildren(h('p',{style:'padding:40px;font-size:18px'},'SMB Doctor has stopped. You can close this tab.'))}}])})))};
+async function elevate(){try{await api('/api/elevate',{});modal('Waiting for your permission...',h('p',{style:'margin:0'},'Approve the prompt that appeared. A new SMB Doctor page with full access opens in your browser by itself, and this one stops.'),[{label:'OK',primary:1}])}catch(e){toast(e.message,'bad')}}
+
+/* ------------ alerts for new devices ------------ */
+async function watchTick(){try{const w=await api('/api/watch');w.sessions=w.sessions||[];const K=known(),ids=new Set(w.sessions.map(s=>s.id));
+  if(seen)for(const s of w.sessions)if(!seen.has(s.id)&&!(K[s.mac||s.client]||{}).mine)alert1('New device connected',(s.device||s.client)+' ('+s.user+') - is this yours? Mark it on the Devices page.');
+  seen=ids}catch(e){}}
+function alert1(t,m){toast(t+' - '+m);if('Notification'in window&&Notification.permission==='granted')new Notification('SMB Doctor: '+t,{body:m})}
+function armWatch(){clearInterval(wTimer);seen=null;if(store.get('watch',false)){watchTick();wTimer=setInterval(watchTick,10000)}}
+
+/* ------------ start ------------ */
+(async()=>{try{INFO=await api('/api/info')}catch(e){$('view').replaceChildren(h('div',{class:'card'},empty('info','Cannot reach SMB Doctor','Open the address it printed (it ends with ?t=...), or start the program again.')));return}
+ try{PREFS=await api('/api/prefs')}catch(e){}
+ $('me').replaceChildren(h('b',{},h('span',{class:'dot'+(INFO.privileged?'':' lim')}),INFO.hostname||'This computer'),OSN()+(INFO.privileged?' · full access':' · limited access'));
+ if(!INFO.privileged)$('banner').replaceChildren(h('div',{class:'banner'},ic('alert'),h('div',{},h('b',{},'Limited mode. '),'Some checks need administrator rights.'),h('div',{class:'sp'}),btn('Unlock full access',{kind:'p',size:'sm',icon:'unlock',onclick:elevate})));
+ armWatch();route()})();
+</script>
+</body>
+</html>
