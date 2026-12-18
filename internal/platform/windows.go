@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -112,6 +113,16 @@ func (w *Windows) ps(ctx context.Context, action string, args ...string) ([]byte
 	if len(bytes.TrimSpace(out)) == 0 && err != nil {
 		return nil, err
 	}
+	// the driver reports every failure as one json line {"error":"..."} (see windriver.ps1)
+	var failed struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(bytes.TrimSpace(out), &failed) == nil && failed.Error != "" {
+		if strings.Contains(failed.Error, "needs full access") {
+			return nil, model.ErrNeedsFullAccess
+		}
+		return nil, errors.New(failed.Error)
+	}
 	return out, nil
 }
 
@@ -155,6 +166,8 @@ type winAccount struct {
 	Enabled          bool   `json:"enabled"`
 	PasswordRequired bool   `json:"passwordRequired"`
 	SID              string `json:"sid"`
+	Source           string `json:"source"`  // Local, MicrosoftAccount, ...
+	Current          bool   `json:"current"` // the account of the person using this computer
 }
 type winSession struct {
 	ID        string `json:"id"`
@@ -232,6 +245,9 @@ type winFacts struct {
 	Errors list[string] `json:"errors"`
 }
 
+// winToolAccount matches the helper accounts that programs create (found on a real PC: CodexSandboxOffline / Online).
+var winToolAccount = regexp.MustCompile(`(?i)sandbox|^defaultuser|^wdagutility|^defaultaccount|^support_|^helpassistant|^iusr|^iwam|^aspnet`)
+
 var (
 	winDriveRoot = regexp.MustCompile(`^[A-Za-z]:\\?$`)
 	winUsersRoot = regexp.MustCompile(`(?i)^[A-Za-z]:\\users\\?$`)
@@ -252,13 +268,17 @@ func buildWinShare(ws winShare) model.Share {
 	const everyone = "S-1-1-0"
 	s := model.Share{Name: ws.Name, Path: ws.Path, Exists: ws.Exists,
 		WholeDrive: winDriveRoot.MatchString(ws.Path), ProfilesRoot: winUsersRoot.MatchString(ws.Path)}
-	everyoneShare := 0
+	const authUsers, usersGroup = "S-1-5-11", "S-1-5-32-545"
+	everyoneShare, broadShare := 0, 0
 	for _, a := range ws.ShareAces {
 		s.Perms = append(s.Perms, fmt.Sprintf("Share: %s: %s %s", a.Name, a.Type, a.Right))
-		if strings.EqualFold(a.SID, everyone) && a.Type == "Allow" {
+		if a.Type == "Allow" {
 			l := map[string]int{"Full": 3, "Change": 2, "Read": 1}[a.Right]
-			if l > everyoneShare {
+			if strings.EqualFold(a.SID, everyone) && l > everyoneShare {
 				everyoneShare = l
+			}
+			if (strings.EqualFold(a.SID, everyone) || strings.EqualFold(a.SID, authUsers) || strings.EqualFold(a.SID, usersGroup)) && l > broadShare {
+				broadShare = l
 			}
 		}
 	}
@@ -270,6 +290,17 @@ func buildWinShare(ws winShare) model.Share {
 	everyoneNtfs := winNtfsLevel(tokenSet([]string{everyone}), ws.NtfsAces)
 	s.OpenToEveryone = everyoneShare >= 1 && everyoneNtfs >= 1
 	s.EveryoneCanWrite = everyoneShare >= 2 && everyoneNtfs >= 2
+	broadNtfs := winNtfsLevel(tokenSet([]string{everyone, authUsers, usersGroup}), ws.NtfsAces)
+	switch {
+	case s.OpenToEveryone:
+		s.Reach = "everyone"
+	case len(ws.NtfsAces) == 0 && ws.Exists:
+		s.Reach = "unknown" // the folder permissions could not be read: do not claim it is private
+	case broadShare >= 1 && broadNtfs >= 1:
+		s.Reach = "accounts"
+	default:
+		s.Reach = "listed"
+	}
 	return s
 }
 
@@ -332,8 +363,18 @@ func mapWinFacts(wf winFacts, clientIP string) model.Facts {
 			}
 			continue
 		}
-		if a.Enabled {
-			f.Accounts = append(f.Accounts, a.Name)
+		if !a.Enabled {
+			continue
+		}
+		if a.Current {
+			f.CurrentAccount = a.Name
+		}
+		if winToolAccount.MatchString(a.Name) && !a.Current {
+			continue // a program's own helper account (for example a sandbox): never something to type on a phone
+		}
+		f.Accounts = append(f.Accounts, a.Name)
+		if strings.EqualFold(a.Source, "MicrosoftAccount") {
+			f.MicrosoftAccounts = append(f.MicrosoftAccounts, a.Name)
 		}
 	}
 
@@ -576,7 +617,10 @@ func (w *Windows) StartTrace(ctx context.Context) (Trace, error) {
 	w.Recover(ctx) // a crashed earlier test may have left auditing switched on: put it back first
 	out, err := w.ps(ctx, "trace-start")
 	if err != nil {
-		return nil, fmt.Errorf("could not start the test (are you running as administrator?): %v", err)
+		if errors.Is(err, model.ErrNeedsFullAccess) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("could not start the test: %w", err)
 	}
 	var r struct {
 		Original int    `json:"original"`
@@ -696,8 +740,8 @@ func (w *Windows) WizardPlan(name, path, user string) model.FixPlan {
 			"New-SmbShare -Name " + psq(name) + " -Path " + psq(path) + " -ChangeAccess " + psq(user),
 			"Revoke-SmbShareAccess -Name " + psq(name) + " -AccountName Everyone -Force",
 			"Get-LocalUser | Where-Object { $_.SID.Value -like '*-501' } | Disable-LocalUser   # turn the Guest account off",
-			"Get-NetConnectionProfile   # shows the exact name of your network (InterfaceAlias)",
-			"Set-NetConnectionProfile -InterfaceAlias '<name from the line above>' -NetworkCategory Private   # only on a network you trust",
+			"Get-NetConnectionProfile   # shows your networks and whether each is Public or Private",
+			"Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -eq 'Public' } | Set-NetConnectionProfile -NetworkCategory Private   # only if you trust every network listed as Public above",
 		},
 		Warning: "Run in an administrator PowerShell, line by line. Nothing here is run by this tool.",
 	}

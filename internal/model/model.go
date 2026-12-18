@@ -2,7 +2,14 @@
 // Collectors (per operating system) produce these types; the core rules only read them.
 package model
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+// ErrNeedsFullAccess is returned when a read needs administrator rights the program does not have right now.
+// The web page shows a "needs full access" card with the Unlock button instead of a false empty list.
+var ErrNeedsFullAccess = errors.New("this needs full access: press 'Unlock full access'")
 
 const (
 	SevFail = "FAIL"
@@ -53,6 +60,7 @@ type PhoneCard struct {
 	GuestOn     bool           `json:"guestOn"`
 	Shares      []string       `json:"shares"`   // the folders the phone lists after it has connected
 	Warnings    []string       `json:"warnings"` // plain-language problems that would stop the phone
+	Notes       []string       `json:"notes"`    // good-to-know tips that do not block the phone
 }
 
 type PhoneAddress struct {
@@ -73,6 +81,9 @@ type Share struct {
 	EveryoneCanWrite bool     `json:"everyoneCanWrite"`
 	GuestAccess      bool     `json:"guestAccess"`
 	Risks            []string `json:"risks"`
+	// Reach says who can open it: "everyone" (no password may be needed), "accounts" (any account on this computer),
+	// "listed" (only accounts named in the permissions), "unknown" or "" (not worked out on this system).
+	Reach string `json:"reach,omitempty"`
 }
 
 type Session struct {
@@ -126,26 +137,28 @@ type NetChange struct {
 
 // Facts is everything the collectors learned about this machine, in neutral form.
 type Facts struct {
-	OS               string       `json:"os"`
-	Hostname         string       `json:"hostname"`
-	Privileged       bool         `json:"privileged"`
-	ClientIP         string       `json:"clientIp"`
-	Networks         []Network    `json:"networks"`
-	ServiceRunning   *bool        `json:"serviceRunning,omitempty"`
-	ServiceName      string       `json:"serviceName"`
-	Listening        *bool        `json:"listening,omitempty"`
-	Shares           []Share      `json:"shares"`
-	SharesKnown      bool         `json:"sharesKnown"`
-	SecuritySoftware []string     `json:"securitySoftware"`
-	ThirdPartyDeny   []DenyRule   `json:"thirdPartyDeny"`
-	BlockLogging     *bool        `json:"blockLogging,omitempty"` // can this OS tell us about blocked connections? nil = n/a
-	Blocked          []BlockEvent `json:"blocked"`
-	Logons           []LogonEvent `json:"logons"`
-	GuestEnabled     bool         `json:"guestEnabled"`
-	Accounts         []string     `json:"accounts"` // enabled accounts a phone can sign in with (never the Guest account)
-	NetChanges       []NetChange  `json:"netChanges"`
-	PlatformFindings []Finding    `json:"platformFindings"` // OS-specific checks done by the collector
-	Errors           []string     `json:"errors"`
+	OS                string       `json:"os"`
+	Hostname          string       `json:"hostname"`
+	Privileged        bool         `json:"privileged"`
+	ClientIP          string       `json:"clientIp"`
+	Networks          []Network    `json:"networks"`
+	ServiceRunning    *bool        `json:"serviceRunning,omitempty"`
+	ServiceName       string       `json:"serviceName"`
+	Listening         *bool        `json:"listening,omitempty"`
+	Shares            []Share      `json:"shares"`
+	SharesKnown       bool         `json:"sharesKnown"`
+	SecuritySoftware  []string     `json:"securitySoftware"`
+	ThirdPartyDeny    []DenyRule   `json:"thirdPartyDeny"`
+	BlockLogging      *bool        `json:"blockLogging,omitempty"` // can this OS tell us about blocked connections? nil = n/a
+	Blocked           []BlockEvent `json:"blocked"`
+	Logons            []LogonEvent `json:"logons"`
+	GuestEnabled      bool         `json:"guestEnabled"`
+	Accounts          []string     `json:"accounts"`                    // enabled accounts a phone can sign in with (never the Guest account)
+	CurrentAccount    string       `json:"currentAccount,omitempty"`    // the account of the person using this computer
+	MicrosoftAccounts []string     `json:"microsoftAccounts,omitempty"` // accounts that sign in with a Microsoft account (phone needs its password, not the PIN)
+	NetChanges        []NetChange  `json:"netChanges"`
+	PlatformFindings  []Finding    `json:"platformFindings"` // OS-specific checks done by the collector
+	Errors            []string     `json:"errors"`
 }
 
 type ShareAccess struct {

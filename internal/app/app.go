@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -29,6 +30,9 @@ type Service struct {
 	stopped     *model.TraceResult // what a test saw when the 10 minute timer ended it, until the person asks for the answer
 	devices     map[string]string
 	devicesAt   time.Time
+	devicesBusy bool            // a background refresh of the device names is running
+	diag        *DiagnoseResult // the last full check (no client address), reused for a minute by the phone card
+	diagAt      time.Time
 	guestOn     bool
 }
 
@@ -62,7 +66,15 @@ func (s *Service) Diagnose(ctx context.Context, clientIP string) DiagnoseResult 
 	if len(f.NetChanges) > 0 && platform.ChangeAge() > 7*24*time.Hour {
 		f.NetChanges = nil // reported for a week: the new address is the normal one now
 	}
-	if len(f.NetChanges) == 0 { // while a change is being reported keep the old address as the baseline, or the next check would hide it
+	onlyMoved := len(f.NetChanges) > 0
+	for _, c := range f.NetChanges {
+		if c.Kind != "NetworkJoined" {
+			onlyMoved = false
+		}
+	}
+	// while an address change is being reported keep the old address as the baseline, or the next check would hide it;
+	// a computer that was only moved to another network is shown once and then that network is the new normal
+	if len(f.NetChanges) == 0 || onlyMoved {
 		platform.SaveNetworks(f.Networks)
 	}
 	s.mu.Lock()
@@ -72,7 +84,26 @@ func (s *Service) Diagnose(ctx context.Context, clientIP string) DiagnoseResult 
 		f.Shares[i].Risks = core.Risks(f.Shares[i], f.GuestEnabled)
 	}
 	fs := core.Diagnose(f)
-	return DiagnoseResult{Facts: f, Findings: fs, Root: core.RootCause(fs)}
+	res := DiagnoseResult{Facts: f, Findings: fs, Root: core.RootCause(fs)}
+	if clientIP == "" {
+		s.mu.Lock()
+		s.diag, s.diagAt = &res, time.Now()
+		s.mu.Unlock()
+	}
+	return res
+}
+
+// diagnoseCached is for screens that only need the recent state (the phone card): a full check on Windows takes
+// 10-20 seconds, so a result younger than a minute is reused. The Check page always runs a fresh one.
+func (s *Service) diagnoseCached(ctx context.Context) DiagnoseResult {
+	s.mu.Lock()
+	if s.diag != nil && time.Since(s.diagAt) < time.Minute {
+		d := *s.diag
+		s.mu.Unlock()
+		return d
+	}
+	s.mu.Unlock()
+	return s.Diagnose(ctx, "")
 }
 
 func (s *Service) Shares(ctx context.Context) ([]model.Share, error) {
@@ -88,26 +119,49 @@ func (s *Service) Shares(ctx context.Context) ([]model.Share, error) {
 }
 
 // deviceNames maps client IP -> device name, learned from the login history (cached for a minute).
-func (s *Service) deviceNames(ctx context.Context) map[string]string {
+// deviceNames maps a client address to the computer name seen in the login log. Reading 7 days of the log is slow
+// on Windows (7 seconds on a real PC), so the answer is kept for 5 minutes and refreshed in the background; it is
+// refreshed sooner (at most every 30 seconds) only when a connected client has no name yet.
+func (s *Service) deviceNames(ctx context.Context, clients []string) map[string]string {
 	s.mu.Lock()
-	if time.Since(s.devicesAt) < time.Minute {
+	cur, at := s.devices, s.devicesAt
+	first := at.IsZero()
+	age := time.Since(at)
+	unknown := false
+	for _, c := range clients {
+		if cur[c] == "" {
+			unknown = true
+		}
+	}
+	stale := age >= 5*time.Minute || (unknown && age >= 30*time.Second)
+	if !first && (!stale || s.devicesBusy) {
+		s.mu.Unlock()
+		return cur
+	}
+	s.devicesBusy = true
+	s.mu.Unlock()
+	load := func(ctx context.Context) {
+		d := map[string]string{}
+		if ev, err := s.C.History(ctx, 7); err == nil {
+			for _, e := range ev {
+				if e.Result == "Success" && e.Device != "" && d[e.From] == "" {
+					d[e.From] = e.Device
+				}
+			}
+		}
+		s.mu.Lock()
+		s.devices, s.devicesAt, s.devicesBusy = d, time.Now(), false
+		s.mu.Unlock()
+	}
+	if first { // nothing to show yet: wait once
+		load(ctx)
+		s.mu.Lock()
 		d := s.devices
 		s.mu.Unlock()
 		return d
 	}
-	s.mu.Unlock()
-	d := map[string]string{}
-	if ev, err := s.C.History(ctx, 7); err == nil {
-		for _, e := range ev {
-			if e.Result == "Success" && e.Device != "" && d[e.From] == "" {
-				d[e.From] = e.Device
-			}
-		}
-	}
-	s.mu.Lock()
-	s.devices, s.devicesAt = d, time.Now()
-	s.mu.Unlock()
-	return d
+	go load(context.Background())
+	return cur
 }
 
 type Connected struct {
@@ -120,7 +174,11 @@ func (s *Service) Connected(ctx context.Context) (Connected, error) {
 	if err != nil {
 		return Connected{}, err
 	}
-	names := s.deviceNames(ctx)
+	clients := make([]string, 0, len(ss))
+	for _, x := range ss {
+		clients = append(clients, x.Client)
+	}
+	names := s.deviceNames(ctx, clients)
 	for i := range ss {
 		if ss[i].Device == "" {
 			ss[i].Device = names[ss[i].Client]
@@ -155,7 +213,11 @@ func (s *Service) Disconnect(ctx context.Context, id string) error { return s.C.
 func (s *Service) PlanFix(id, arg string) (model.FixPlan, bool) { return s.C.PlanFix(id, arg) }
 
 func (s *Service) ApplyFix(ctx context.Context, id, arg string) (string, error) {
-	return s.C.ApplyFix(ctx, id, arg)
+	msg, err := s.C.ApplyFix(ctx, id, arg)
+	s.mu.Lock()
+	s.diag = nil // the computer changed: the next phone card must look again
+	s.mu.Unlock()
+	return msg, err
 }
 
 func (s *Service) Wizard(name, path, user string) model.FixPlan {
@@ -189,6 +251,10 @@ func (s *Service) Preview(ctx context.Context, share string) ([]Entry, string, e
 		sort.Slice(out, func(i, j int) bool {
 			if out[i].Dir != out[j].Dir {
 				return out[i].Dir
+			}
+			li, lj := strings.ToLower(out[i].Name), strings.ToLower(out[j].Name)
+			if li != lj {
+				return li < lj // like Explorer: capital letters do not sort first
 			}
 			return out[i].Name < out[j].Name
 		})
@@ -309,31 +375,18 @@ func (s *Service) Shutdown() {
 // ---------- watch ----------
 
 type WatchState struct {
-	Sessions []model.Session    `json:"sessions"`
-	Refused  []model.LogonEvent `json:"refused"` // refused logins in the last 15 minutes
+	Sessions []model.Session `json:"sessions"`
 }
 
 func (s *Service) Watch(ctx context.Context) (WatchState, error) {
-	ss, _, err := s.C.Sessions(ctx)
+	ss, _, err := s.C.Sessions(ctx) // one light read per tick; the login history is not needed for the alert
 	if err != nil {
 		return WatchState{}, err
 	}
-	w := WatchState{Sessions: orEmpty(ss), Refused: []model.LogonEvent{}}
-	if ev, err := s.C.History(ctx, 1); err == nil {
-		cut := time.Now().Add(-15 * time.Minute)
-		for _, e := range ev {
-			if e.Result == "FAILED" && e.Time.After(cut) {
-				w.Refused = append(w.Refused, e)
-			}
-		}
-	}
-	return w, nil
+	return WatchState{Sessions: orEmpty(ss)}, nil
 }
-
-// PhoneCard says what to type on the phone's "add network storage" form. It reads the computer's settings, so on
-// Windows it takes a few seconds.
 func (s *Service) PhoneCard(ctx context.Context) model.PhoneCard {
-	d := s.Diagnose(ctx, "")
+	d := s.diagnoseCached(ctx)
 	w := s.Where()
 	c := core.BuildPhoneCard(d.Facts, d.Findings, w["ip"], w["hostname"])
 	if c.Addresses == nil {
@@ -341,6 +394,9 @@ func (s *Service) PhoneCard(ctx context.Context) model.PhoneCard {
 	}
 	if c.Accounts == nil {
 		c.Accounts = []string{}
+	}
+	if c.Notes == nil {
+		c.Notes = []string{}
 	}
 	if c.Shares == nil {
 		c.Shares = []string{}

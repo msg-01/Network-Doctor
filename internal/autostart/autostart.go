@@ -3,6 +3,7 @@
 package autostart
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -86,8 +87,40 @@ func Enabled() bool {
 	return e1 == nil && e2 == nil
 }
 
+// Refresh keeps the sign-in copy in step with the program that is running now. The sign-in entry starts a COPY of the
+// program (so moving the download folder cannot break it); without this the copy would stay on the version that was
+// installed when the switch was turned on, however often you update. It does nothing when sign-in start is off,
+// when this IS the stored copy, or when the copies are already identical. Returns true when it replaced the copy.
+func Refresh() (bool, error) {
+	if !Enabled() {
+		return false, nil
+	}
+	dest, _, uid, gid := paths()
+	exe, err := os.Executable()
+	if err != nil {
+		return false, err
+	}
+	if a, e1 := filepath.Abs(exe); e1 == nil {
+		if b, e2 := filepath.Abs(dest); e2 == nil && a == b {
+			return false, nil
+		}
+	}
+	mine, err := os.ReadFile(exe)
+	if err != nil {
+		return false, err
+	}
+	if stored, err := os.ReadFile(dest); err == nil && bytes.Equal(mine, stored) {
+		return false, nil
+	}
+	if err := write(dest, mine, 0o755, uid, gid); err != nil {
+		return false, err // for example the stored copy is running right now: try again at the next start
+	}
+	return true, nil
+}
+
 func Enable() error {
 	dest, entry, uid, gid := paths()
+	existed := Enabled()
 	if err := copySelf(dest, uid, gid); err != nil {
 		return fmt.Errorf("could not copy the program to %s: %w", dest, err)
 	}
@@ -96,6 +129,9 @@ func Enable() error {
 		c := exec.Command("schtasks", schtasksCreate(dest)...)
 		osx.Hide(c)
 		if out, err := c.CombinedOutput(); err != nil {
+			if !existed {
+				_ = os.Remove(dest) // do not leave a stray copy behind when the task could not be made
+			}
 			return fmt.Errorf("could not create the sign-in task (needs administrator rights): %v %s", err, out)
 		}
 		return nil

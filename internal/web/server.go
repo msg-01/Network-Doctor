@@ -9,6 +9,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net"
@@ -25,6 +26,7 @@ import (
 
 	"smbdoctor/internal/app"
 	"smbdoctor/internal/autostart"
+	"smbdoctor/internal/model"
 	"smbdoctor/internal/osx"
 	"smbdoctor/internal/platform"
 )
@@ -104,6 +106,11 @@ func writeJSON(w http.ResponseWriter, v any, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	if err != nil {
+		if errors.Is(err, model.ErrNeedsFullAccess) { // not a fault: the page shows a "needs full access" card
+			w.WriteHeader(http.StatusConflict) // 409 (403 is already "wrong token")
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": err.Error(), "needsFullAccess": true})
+			return
+		}
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		return
@@ -139,7 +146,7 @@ func (s *Server) routes() http.Handler {
 
 	mux.HandleFunc("/api/info", s.guard(func(w http.ResponseWriter, r *http.Request) {
 		host, _ := os.Hostname()
-		writeJSON(w, map[string]any{"os": s.svc.C.OS(), "hostname": host, "version": s.version, "goos": runtime.GOOS, "privileged": osx.IsAdmin()}, nil)
+		writeJSON(w, map[string]any{"os": s.svc.C.OS(), "hostname": host, "version": s.version, "goos": runtime.GOOS, "privileged": osx.IsAdmin(), "elevating": s.elevating.Load()}, nil)
 	}))
 	mux.HandleFunc("/api/diagnose", s.guard(post(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -293,6 +300,7 @@ func (s *Server) elevate() error {
 		return err
 	}
 	handoff := filepath.Join(dir, "url")
+	osx.DrainElevateEnded()
 	if err := osx.Elevate(exe, "-elevated", "-no-browser", "-handoff", handoff); err != nil {
 		os.RemoveAll(dir)
 		s.elevating.Store(false)
@@ -302,7 +310,11 @@ func (s *Server) elevate() error {
 		defer os.RemoveAll(dir)
 		defer s.elevating.Store(false)
 		for i := 0; i < 180; i++ {
-			time.Sleep(500 * time.Millisecond)
+			select {
+			case <-osx.ElevateEnded(): // the prompt was closed without approval: unlock the button again
+				return
+			case <-time.After(500 * time.Millisecond):
+			}
 			if b, err := os.ReadFile(handoff); err == nil && strings.HasPrefix(string(b), "http://127.0.0.1:") {
 				osx.OpenBrowser(strings.TrimSpace(string(b)))
 				time.Sleep(time.Second)

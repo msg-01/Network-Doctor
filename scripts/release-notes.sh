@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the CHANGELOG.md text of one version.   Usage: scripts/release-notes.sh 3.0.2
+# Prints the CHANGELOG.md text of one version.   Usage: scripts/release-notes.sh 3.0.3
 set -euo pipefail
 cd "$(dirname "$0")/.."
 v="${1:?usage: release-notes.sh <version>}"

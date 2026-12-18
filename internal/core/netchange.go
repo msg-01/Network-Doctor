@@ -31,8 +31,27 @@ func CompareNetworks(prev, cur []model.Network) []model.NetChange {
 		}
 	}
 	if !overlap {
-		notes = append(notes, model.NetChange{Kind: "IpChanged",
-			Text: fmt.Sprintf("This machine's address changed from %s to %s.", strings.Join(pl, ", "), strings.Join(cl, ", "))})
+		// a new address in the SAME network (router gave another one) is a real problem for saved phone entries;
+		// an address in a DIFFERENT network just means the computer was moved (a laptop on another Wi-Fi)
+		sameNet := false
+		for _, c := range cur {
+			pre := c.Prefix
+			if pre <= 0 {
+				pre = 24 // unknown mask: a home network is nearly always a /24
+			}
+			for _, p := range prev {
+				if InSubnet(c.IPv4, p.IPv4, pre) {
+					sameNet = true
+				}
+			}
+		}
+		if sameNet {
+			notes = append(notes, model.NetChange{Kind: "IpChanged",
+				Text: fmt.Sprintf("This machine's address changed from %s to %s.", strings.Join(pl, ", "), strings.Join(cl, ", "))})
+		} else {
+			notes = append(notes, model.NetChange{Kind: "NetworkJoined",
+				Text: fmt.Sprintf("This computer is now on a different network (it was %s, now %s).", strings.Join(pl, ", "), strings.Join(cl, ", "))})
+		}
 	}
 	for _, c := range cur {
 		if m := renamedRe.FindStringSubmatch(c.Profile); m != nil {

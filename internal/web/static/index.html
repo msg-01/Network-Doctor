@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SMB Doctor</title>
 <style>
-:root{--ink:#0f172a;--tx:#1e293b;--mut:#64748b;--line:#e6e8f0;--bg:#f3f4f9;--card:#fff;--brand:#4f46e5;--brand2:#7c3aed;
+:root{--ink:#0f172a;--tx:#1e293b;--mut:#5b6b82;--line:#e6e8f0;--bg:#f3f4f9;--card:#fff;--brand:#4f46e5;--brand2:#7c3aed;
 --ok:#047857;--okb:#ecfdf5;--okl:#a7f3d0;--warn:#b45309;--warnb:#fffbeb;--warnl:#fde68a;--bad:#be123c;--badb:#fff1f2;--badl:#fecdd3;--inf:#1d4ed8;--infb:#eff6ff;--infl:#bfdbfe;
 --sh:0 1px 2px rgba(15,23,42,.05),0 10px 30px -12px rgba(15,23,42,.14);--r:18px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -141,10 +141,11 @@ const ICON={
 /* replaceChildren that also accepts arrays and ignores false/null (like h() does) */
 {const rc=Element.prototype.replaceChildren;Element.prototype.replaceChildren=function(...k){rc.call(this,...k.flat(9).filter(x=>x!=null&&x!==false))}}
 function ic(n,c){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i '+(c||''));s.innerHTML=ICON[n]||'';return s}
+const MACOF={};const devKey=s=>{if(s.mac)MACOF[s.client]=s.mac;return s.mac||MACOF[s.client]||s.client};
 function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}
  for(const k of kids.flat(9)){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
 async function api(p,b){const r=await fetch(p,{method:b!==undefined?'POST':'GET',headers:{'X-Token':T,'Content-Type':'application/json'},body:b!==undefined?JSON.stringify(b):undefined}).catch(()=>{throw new Error('SMB Doctor is not running any more - start it again.')});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===403?'This page belongs to an earlier run - open the address SMB Doctor shows now.':(j.error||r.statusText));return j}
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(r.status===403?'This page belongs to an earlier run - open the address SMB Doctor shows now.':(j.error||r.statusText));e.needs=!!j.needsFullAccess;throw e}return j}
 let PREFS={};
 const store={get(k,d){const v=PREFS[k];return v===undefined?d:v},set(k,v){PREFS[k]=v;api('/api/prefs',PREFS).catch(()=>{})}};
 const btn=(label,o={})=>h('button',{class:('btn '+(o.kind||'')+' '+(o.size||'')).trim(),disabled:o.disabled,id:o.id,onclick:o.onclick},o.icon&&ic(o.icon),label);
@@ -158,6 +159,7 @@ const rel=i=>{if(!i)return'';const s=(Date.now()-new Date(i))/1000;if(s<60)retur
 const dur=s=>{s=+s||0;const m=Math.floor(s/60);return m>59?Math.floor(m/60)+' h '+m%60+' min':m?m+' min':s+' s'};
 const first=t=>(t||'').split('\n')[0];
 const empty=(i,t,s)=>h('div',{class:'empty'},ic(i),h('h4',{},t),h('div',{},s));
+const needsFull=(what)=>h('div',{class:'card'},empty('lock','Needs full access',what+' Windows only lets an administrator see this, so SMB Doctor does not guess. Unlock full access to see the real answer.'),h('div',{style:'text-align:center;margin-top:14px'},btn('Unlock full access',{kind:'p',icon:'unlock',onclick:elevate})));
 const pageTop=(t,s,...acts)=>h('div',{class:'top'},h('div',{},h('h1',{},t),s&&h('p',{class:'sub'},s)),h('div',{class:'sp'}),acts);
 const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Copied','ok'),()=>toast('Could not copy - select the text and copy it by hand','bad'));
 const sw=(on,fn)=>{const i=h('input',{type:'checkbox'});i.checked=!!on;i.addEventListener('change',()=>fn(i.checked,i));return h('label',{class:'sw'},i,h('i'))};
@@ -166,7 +168,7 @@ const known=()=>store.get('devices',{}),OSN=()=>({windows:'Windows',macos:'macOS
 /* ------------ shell ------------ */
 const PAGES=[['check','Check','pulse'],['test','Test with phone','phone'],['devices','Devices','users'],['activity','Activity','clock'],['folders','Folders','folder'],['safe','Share safely','shield'],['settings','Settings','sliders']];
 $('mark').append(ic('pulse'));
-$('nav').replaceChildren(...PAGES.map(([k,n,i])=>h('a',{'data-p':k,href:'#'+k},ic(i),h('span',{},n))));
+$('nav').replaceChildren(...PAGES.map(([k,n,i])=>h('a',{'data-p':k,href:'#'+k,title:n,'aria-label':n},ic(i),h('span',{},n))));
 function stopLive(){clearInterval(poll);poll=null;clearInterval(devTimer);devTimer=null}
 function route(){stopLive();const p=(location.hash||'#check').slice(1),pg=PAGES.some(x=>x[0]===p)?p:'check';
  for(const a of $('nav').children)a.classList.toggle('on',a.dataset.p===pg);const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';VIEWS[pg]();
@@ -207,7 +209,11 @@ VIEWS.check=()=>{const v=$('view');
 
 /* ------------ 2. Phone test ------------ */
 const liveChips=()=>{const src=(TEST.res&&TEST.res.sources)||[];return src.length?src.map(s=>chip(s.ip+'  ·  '+s.attempts+' request'+(s.attempts>1?'s':'')+(s.answered?'  ·  accepted':s.blocked?'  ·  blocked':''),s.blocked&&!s.answered?'FAIL':s.answered?'OK':'WARN')):[h('span',{class:'sub'},'Nothing has arrived yet...')]};
-VIEWS.test=()=>{const v=$('view'),st=TEST.state,step=(n,t,s,on,done)=>h('div',{class:'step'+(on?' on':'')+(done?' done':'')},h('div',{class:'n'},done?'✓':n),h('div',{},h('b',{},t),h('span',{},s)));
+let TESTSEEN=false;
+VIEWS.test=()=>{const v=$('view'),st=TEST.state;
+ if(st==='idle'&&!INFO.privileged){v.replaceChildren(pageTop('Test with your phone','Watch live what happens when your phone tries to open the folder.'),needsFull('The phone test has to watch the firewall, which'));return}
+ if(st==='idle'&&!TESTSEEN){TESTSEEN=true;api('/api/trace/status').then(x=>{if(x.running&&TEST.state==='idle'&&(location.hash||'')==='#test'){TEST={state:'running',res:x.result};VIEWS.test();pollTest()}}).catch(()=>{})}
+ const step=(n,t,s,on,done)=>h('div',{class:'step'+(on?' on':'')+(done?' done':'')},h('div',{class:'n'},done?'✓':n),h('div',{},h('b',{},t),h('span',{},s)));
  const ip=h('input',{id:'tip',placeholder:'e.g. 192.168.1.20',style:'width:200px',value:TEST.ip||''});
  v.replaceChildren(pageTop('Test with your phone','Watch live what happens when your phone tries to open the folder.'),
   h('div',{class:'steps'},step(1,'Start the test','Press the button',st==='idle',st!=='idle'),step(2,'Try on your phone','Open the shared folder 3 or 4 times',st==='running'||st==='working',st==='done'),step(3,'See the answer','We explain what we saw',st==='done',false)),
@@ -223,10 +229,10 @@ async function stopTest(){clearInterval(poll);TEST.state='working';VIEWS.test();
 
 /* ------------ 3. Devices ------------ */
 VIEWS.devices=async(quiet)=>{const v=$('view');if(!quiet)v.replaceChildren(pageTop('Devices','Everyone connected to your shared folders right now.'),h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Looking...')));
- let c;try{c=await api('/api/connected');c.sessions=c.sessions||[];c.files=c.files||[]}catch(e){if(quiet)return;return v.replaceChildren(pageTop('Devices'),h('div',{class:'card'},empty('info','Not available here',e.message)))}
+ let c;try{c=await api('/api/connected');c.sessions=c.sessions||[];c.files=c.files||[]}catch(e){if(quiet)return;return v.replaceChildren(pageTop('Devices'),e.needs?needsFull('Seeing who is connected needs it.'):h('div',{class:'card'},empty('info','Not available here',e.message)))}
  if((location.hash||'')!=='#devices')return;
  const K=known(),LIVE=store.get('live',true);
- const cards=c.sessions.map(s=>{const key=s.mac||s.client,k=K[key]||{},name=k.name||s.device||'Unknown device',guest=/GUEST/.test(s.kind||''),mine=!!k.mine,mf=c.files.filter(f=>f.client===s.client),acc=h('div',{class:'acc'},h('div',{},'Loading...'));
+ const cards=c.sessions.map(s=>{const key=devKey(s),k=K[key]||{},name=k.name||s.device||'Unknown device',guest=/GUEST/.test(s.kind||''),mine=!!k.mine,mf=c.files.filter(f=>f.client===s.client),acc=h('div',{class:'acc'},h('div',{},'Loading...'));
   const det=h('details',{class:'item',style:'border:0;margin:0'},h('summary',{style:'padding:6px 0'},h('span',{class:'link'},'What can '+(/^\(/.test(s.user)?'they':(s.user.split('\\').pop()||'they'))+' reach?'),ic('chev','chev')),h('div',{style:'padding:8px 0 0'},acc,mf.length>0&&h('div',{style:'margin-top:12px'},h('div',{class:'sub',style:'font-size:13px;margin-bottom:6px'},'Files open right now'),mf.map(f=>h('div',{class:'addr',style:'font-family:inherit;font-size:13px'},f.path)))));
   det.addEventListener('toggle',async()=>{if(!det.open||det.dataset.l)return;det.dataset.l=1;try{const a=await api('/api/access?user='+encodeURIComponent(s.user));acc.replaceChildren(...(a.rows||[]).map(r=>h('div',{},h('span',{},r.share),h('span',{class:'chip l-'+r.effective},r.effective))),h('div',{class:'sub',style:'font-size:12px;margin-top:4px'},a.note||''))}catch(e){acc.replaceChildren(h('div',{},e.message))}});
   return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av'},ic(s.kind&&/Phone/.test(s.kind)?'phone':'pc')),h('div',{style:'flex:1;min-width:0'},h('h4',{},name),h('div',{class:'m'},s.client)),guest?chip('No password','WARN'):mine?chip('Mine','OK'):chip('Not marked','INFO')),
@@ -242,18 +248,19 @@ function arm(){clearInterval(devTimer);devTimer=null;if(store.get('live',true)&&
 VIEWS.activity=async()=>{const v=$('view'),seg=h('div',{class:'seg'},[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([d,l])=>h('button',{class:ACT.days===d?'on':'',onclick:()=>{ACT.days=d;VIEWS.activity()}},l)));
  const only=h('div',{class:'row',style:'gap:10px'},h('span',{class:'sub',style:'margin:0'},'Only problems'),sw(ACT.bad,on=>{ACT.bad=on;VIEWS.activity()})),hd=()=>pageTop('Activity','Who tried to connect, and what happened.',seg,only);
  v.replaceChildren(hd(),h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Reading the logs...')));
- let ev;try{ev=(await api('/api/history?days='+ACT.days))||[]}catch(e){return v.replaceChildren(pageTop('Activity'),h('div',{class:'card'},empty('info','Not available here',e.message)))}
+ let ev;try{ev=(await api('/api/history?days='+ACT.days))||[]}catch(e){return v.replaceChildren(pageTop('Activity'),e.needs?needsFull('Reading the sign-in history needs it.'):h('div',{class:'card'},empty('info','Not available here',e.message)))}
  if(ACT.bad)ev=ev.filter(e=>e.result==='FAILED');
  v.replaceChildren(hd(),h('div',{class:'card'},ev.length?h('div',{class:'tl'},ev.slice(0,300).map(e=>{const guest=/^Guest/.test(e.reason),k=e.result==='FAILED'?'FAILED':guest?'Guest':'Success';
   return h('div',{class:'ev'},h('div',{class:'dot d-'+k}),h('div',{class:'w'},h('b',{},(e.user||'').split('\\').pop()||'unknown'),h('small',{},e.from+(e.device?'  ·  '+e.device:'')+(e.auth?'  ·  '+e.auth:''))),
    e.result==='FAILED'?chip(e.reason||'refused','FAIL'):guest?chip('Guest, no password','WARN'):chip('Signed in','OK'),h('time',{title:new Date(e.time).toLocaleString()},rel(e.time)))})):
-  empty('clock','Nothing recorded','No sign-ins in this time. On Linux, Samba must have login logging on - the Check page tells you how.')))};
+  empty('clock','Nothing recorded','No sign-ins in this time. On Linux, Samba must have login logging on - the Check page tells you how.')),
+  ev.length>300&&h('div',{class:'sub',style:'margin:10px 4px 0'},'Showing the newest 300 of '+ev.length+' sign-ins. Choose a shorter time (Today or 7 days) to see the others.'))};
 
 /* ------------ 5. Folders ------------ */
 VIEWS.folders=async()=>{const v=$('view');v.replaceChildren(pageTop('Folders','What you share, and who can open it.'),h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Looking...')));
  let S,W;try{[S,W]=await Promise.all([api('/api/shares'),api('/api/where')]);S=S||[]}catch(e){return v.replaceChildren(pageTop('Folders'),h('div',{class:'card'},empty('info','Not available here',e.message)))}
- const cards=S.map(s=>{const risky=(s.risks||[]).length>0;return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av',style:risky?'background:var(--warnb);color:var(--warn)':'background:var(--okb);color:var(--ok)'},ic(risky?'unlock':'lock')),
-   h('div',{style:'flex:1;min-width:0'},h('h4',{},s.name),h('div',{class:'m'},s.path+(s.exists?'':'  (missing!)'))),chip(risky?'Open wider than needed':'Private',risky?'WARN':'OK')),
+ const cards=S.map(s=>{const risky=(s.risks||[]).length>0,reach=s.reach||'',RL={everyone:['Everyone can open it','WARN'],accounts:['Any account on this computer','INFO'],listed:['Only the accounts listed','OK'],unknown:['Permissions not fully read','INFO']}[reach]||(risky?['Open wider than needed','WARN']:['No wide-open setting found','OK']),wide=risky||reach==='everyone',lab=risky&&RL[1]==='OK'?['Open wider than needed','WARN']:RL;return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av',style:wide?'background:var(--warnb);color:var(--warn)':reach==='accounts'||reach==='unknown'?'background:var(--infb);color:var(--inf)':'background:var(--okb);color:var(--ok)'},ic(wide?'unlock':'lock')),
+   h('div',{style:'flex:1;min-width:0'},h('h4',{},s.name),h('div',{class:'m'},s.path+(s.exists?'':'  (missing!)'))),chip(lab[0],lab[1])),
    h('div',{class:'sub',style:'margin:0;font-size:13.5px;white-space:pre-line'},(s.perms||[]).join('\n')),risky&&h('div',{class:'todo'},h('b',{},'Heads up\n'),'• '+s.risks.join('\n• ')),
    h('div',{class:'row'},btn('See what is inside',{size:'sm',icon:'eye',onclick:()=>preview(s.name)})))});
  const holder=h('div',{id:'phonecard'},h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Getting the details for your phone...')));
@@ -273,6 +280,7 @@ function phoneCard(c,S,W){
   h('div',{class:'sub',style:'margin:0 0 10px'},'In "My Files" (Samsung), add network storage and fill the form like this:'),
   rows,
   c.warnings.length>0&&h('div',{class:'todo'},h('b',{},'This will stop the phone from connecting\n'),'• '+c.warnings.join('\n• ')+'\nOpen the Check page to fix it.'),
+  (c.notes||[]).length>0&&h('div',{class:'sub',style:'font-size:13.5px;margin-top:12px'},h('b',{},'Good to know: '),(c.notes||[]).join(' ')),
   c.guestOn&&h('div',{class:'todo'},h('b',{},'The Guest account is on\n'),'Anyone on your network could open a folder that is shared with everyone. Signing in anonymously is not recommended.'),
   c.shares.length>0&&h('div',{class:'sub',style:'font-size:13px;margin-top:12px'},'After it connects, the phone lists these folders: '+c.shares.join(', ')+'.'),
   h('details',{style:'margin-top:12px'},h('summary',{class:'link',style:'cursor:pointer'},'Other apps and computers'),
@@ -298,11 +306,12 @@ VIEWS.settings=async()=>{const v=$('view');let S={};try{S=await api('/api/settin
   !INFO.privileged&&row('Full access','Needed for connections, logs and fixes.',btn('Unlock full access',{kind:'p',size:'sm',icon:'unlock',onclick:elevate}))),
   h('div',{class:'card'},h('h3',{style:'margin:0 0 10px;color:var(--ink)'},'About'),h('div',{class:'kv'},h('span',{},'Version'),h('span',{},INFO.version||''),h('span',{},'System'),h('span',{},OSN()),h('span',{},'Computer'),h('span',{},INFO.hostname||''),h('span',{},'Settings and log'),h('span',{},S.dataDir||'')),
    h('p',{class:'sub',style:'margin:14px 0'},'Everything stays on this computer. Nothing is sent anywhere. Changes are only made after you confirm, and are written to the log.'),btn('Quit SMB Doctor',{kind:'bad',id:'quit',icon:'power',onclick:()=>modal('Quit SMB Doctor?',h('p',{style:'margin:0'},'This stops the program. A running phone test is stopped and its settings restored.'),[{label:'Cancel'},{label:'Quit',primary:1,fn:async()=>{try{await api('/api/quit',{})}catch(e){}document.body.replaceChildren(h('p',{style:'padding:40px;font-size:18px'},'SMB Doctor has stopped. You can close this tab.'))}}])})))};
-async function elevate(){try{await api('/api/elevate',{});modal('Waiting for your permission...',h('p',{style:'margin:0'},'Approve the prompt that appeared. A new SMB Doctor page with full access opens in your browser by itself, and this one stops.'),[{label:'OK',primary:1}])}catch(e){toast(e.message,'bad')}}
+async function elevate(){try{await api('/api/elevate',{});modal('Waiting for your permission...',h('p',{style:'margin:0'},'Approve the prompt that appeared. A new SMB Doctor page with full access opens in your browser by itself, and this one stops.'),[{label:'OK',primary:1}]);
+  const t=setInterval(async()=>{try{const i=await api('/api/info');if(!i.elevating){clearInterval(t);setTimeout(async()=>{try{await api('/api/info');$('scrim').classList.remove('on');toast('The permission prompt was closed - nothing was changed. You can press Unlock again.','bad')}catch(e){}},2500)}}catch(e){clearInterval(t)}},1500)}catch(e){toast(e.message,'bad')}}
 
 /* ------------ alerts for new devices ------------ */
 async function watchTick(){try{const w=await api('/api/watch');w.sessions=w.sessions||[];const K=known(),ids=new Set(w.sessions.map(s=>s.id));
-  if(seen)for(const s of w.sessions)if(!seen.has(s.id)&&!(K[s.mac||s.client]||{}).mine)alert1('New device connected',(s.device||s.client)+' ('+s.user+') - is this yours? Mark it on the Devices page.');
+  if(seen)for(const s of w.sessions)if(!seen.has(s.id)&&!(K[devKey(s)]||{}).mine)alert1('New device connected',(s.device||s.client)+' ('+s.user+') - is this yours? Mark it on the Devices page.');
   seen=ids}catch(e){}}
 function alert1(t,m){toast(t+' - '+m);if('Notification'in window&&Notification.permission==='granted')new Notification('SMB Doctor: '+t,{body:m})}
 function armWatch(){clearInterval(wTimer);seen=null;if(store.get('watch',false)){watchTick();wTimer=setInterval(watchTick,10000)}}

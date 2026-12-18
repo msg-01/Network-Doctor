@@ -16,7 +16,7 @@ which checks to run, which GitHub jobs must pass, and how to build the downloads
 
 ## Publishing a version
 `gitship release current` (the version already in `cmd/smbdoctor/main.go`, for the first release), `release patch`
-(3.0.1 -> 3.0.2, bug fixes), `release minor` (3.1.0, new feature), `release major` (4.0.0). Add `-DryRun` first.
+(3.0.3 -> 3.0.4, bug fixes), `release minor` (3.1.0, new feature), `release major` (4.0.0). Add `-DryRun` first.
 It checks the branch and the tests, writes the version into `main.go` and a section into `CHANGELOG.md`, commits,
 tags and pushes; GitHub then tests again, builds the six downloads with `SHA256SUMS.txt` and publishes the release.
 

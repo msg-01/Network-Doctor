@@ -4,7 +4,6 @@ param([string]$Lib, [string]$Action, [string]$A1 = '', [string]$A2 = '', [string
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 . $Lib
-$FwGuid = '{0CCE9226-69AE-11D9-BED3-505054503030}'
 
 function J($o) { $o | ConvertTo-Json -Depth 8 -Compress }
 function Iso($d) { if ($d) { ([datetime]$d).ToUniversalTime().ToString('o') } else { '' } }
@@ -17,19 +16,9 @@ function ShareShape($shares) {
         }
     })
 }
-function Get-FwAuditValue {
-    try {
-        $lines = @(auditpol /get "/subcategory:$FwGuid" /r 2>$null | Where-Object { $_ -and $_.Trim() })
-        if ($lines.Count -lt 2) { return 0 }
-        [int](($lines[-1] -split ',')[-1].Trim())
-    } catch { 0 }
-}
-function Set-FwAuditValue([int]$v) {
-    $s = if ($v -band 1) { 'enable' } else { 'disable' }
-    $f = if ($v -band 2) { 'enable' } else { 'disable' }
-    auditpol /set "/subcategory:$FwGuid" "/success:$s" "/failure:$f" | Out-Null
-}
 
+# Any failure is reported as ONE json line {"error":"..."} so the program can show a plain message.
+try {
 switch ($Action) {
     'facts' {
         $c = Get-DiagnosticContext -ClientIp $A1
@@ -46,7 +35,7 @@ switch ($Action) {
             audit = $c.AuditEnabled
             blocked = @($c.Blocked | ForEach-Object { [ordered]@{ time = (Iso $_.Time); source = $_.Source } })
             logons = @($c.Logons | ForEach-Object { [ordered]@{ time = (Iso $_.Time); result = $_.Result; user = $_.User; from = $_.From; device = $_.Device; auth = $_.Auth; reason = $_.Reason } })
-            accounts = @($c.Accounts | ForEach-Object { [ordered]@{ name = $_.Name; enabled = [bool]$_.Enabled; passwordRequired = [bool]$_.PasswordRequired; sid = $_.Sid } })
+            accounts = @($c.Accounts | ForEach-Object { [ordered]@{ name = $_.Name; enabled = [bool]$_.Enabled; passwordRequired = [bool]$_.PasswordRequired; sid = $_.Sid; source = $_.Source; current = [bool]$_.Current } })
             policy = [ordered]@{ forceGuest = $c.Policy.ForceGuest; limitBlank = $c.Policy.LimitBlankPasswordUse; ntlm = $c.Policy.RestrictReceivingNTLMTraffic }
             errors = @($c.Errors)
         })
@@ -59,6 +48,7 @@ switch ($Action) {
         })
     }
     'history' {
+        Assert-Admin 'Reading the login history'
         J ([ordered]@{ logons = @(Get-LogonEvents -Days ([int]$A1) -Max 800 | ForEach-Object { [ordered]@{ time = (Iso $_.Time); result = $_.Result; user = $_.User; from = $_.From; device = $_.Device; auth = $_.Auth; reason = $_.Reason } }) })
     }
     'access' {
@@ -77,9 +67,10 @@ switch ($Action) {
                 "Network '$A2' is now Private. $m"
             }
             'enable-block-logging' {
-                auditpol /set "/subcategory:$FwGuid" /failure:enable | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw 'auditpol failed' }
-                'Firewall block logging is on.'
+                $cur = Get-FwAuditState
+                if ($null -eq $cur) { $cur = 0 }
+                Set-FwAuditState ($cur -bor 2)
+                if ((Get-FwAuditState) -band 2) { 'Firewall block logging is on.' } else { throw 'Windows did not keep the firewall audit setting (a policy may control it).' }
             }
             'disable-guest' { Get-LocalUser | Where-Object { $_.SID.Value -like '*-501' } | Disable-LocalUser -ErrorAction Stop; 'The Guest account is disabled.' }
             default { throw "Unknown fix '$A1'" }
@@ -87,8 +78,14 @@ switch ($Action) {
         J ([ordered]@{ message = ($msg -join ' ') })
     }
     'trace-start' {
-        $orig = Get-FwAuditValue
-        Set-FwAuditValue 3
+        Assert-Admin 'The phone test'
+        $orig = Get-FwAuditState
+        if ($null -eq $orig) { throw 'Could not read the current firewall audit setting, so the test was not started.' }
+        Set-FwAuditState 3
+        if ((Get-FwAuditState) -ne 3) {
+            try { Set-FwAuditState $orig } catch { }
+            throw 'Windows did not accept the firewall audit change (a policy may control it), so the test was not started.'
+        }
         J ([ordered]@{ original = $orig; start = (Get-Date).ToUniversalTime().ToString('o') })
     }
     'trace-read' {
@@ -101,6 +98,16 @@ switch ($Action) {
         }
         J ([ordered]@{ events = @($rows) })
     }
-    'trace-stop' { Set-FwAuditValue ([int]$A1); J ([ordered]@{ ok = $true }) }
+    'trace-stop' {
+        Assert-Admin 'Putting the firewall audit setting back'
+        Set-FwAuditState ([int]$A1)
+        $now = Get-FwAuditState
+        if ($null -ne $now -and $now -ne [int]$A1) { throw 'The firewall audit setting could not be put back to its previous value.' }
+        J ([ordered]@{ ok = $true })
+    }
     default { throw "Unknown action '$Action'" }
+}
+} catch {
+    J ([ordered]@{ error = "$($_.Exception.Message)" })
+    exit 1
 }

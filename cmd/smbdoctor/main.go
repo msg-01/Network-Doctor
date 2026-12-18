@@ -18,12 +18,13 @@ import (
 	"time"
 
 	"smbdoctor/internal/app"
+	"smbdoctor/internal/autostart"
 	"smbdoctor/internal/osx"
 	"smbdoctor/internal/platform"
 	"smbdoctor/internal/web"
 )
 
-const version = "3.0.2"
+const version = "3.0.3"
 
 // alreadyRunning returns the address of a copy of SMB Doctor that is running right now, or "".
 // It reads the address the running copy wrote down and checks that the page really answers.
@@ -91,6 +92,11 @@ func main() {
 
 	svc := app.New(platform.Detect())
 	go svc.Recover() // puts back anything an interrupted test left changed
+	go func() {      // keep the sign-in copy on the version that is running now
+		if ok, err := autostart.Refresh(); err == nil && ok {
+			platform.ActionLog("The sign-in copy was updated to " + version)
+		}
+	}()
 	srv := web.New(svc, version)
 	url, err := srv.Start(*port)
 	if err != nil {

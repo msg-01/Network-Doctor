@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"smbdoctor/internal/model"
+	"smbdoctor/internal/osx"
 )
 
 // Linux collects facts about a Samba file server.
@@ -344,7 +345,10 @@ func (l *Linux) History(ctx context.Context, days int) ([]model.LogonEvent, erro
 func (l *Linux) Sessions(ctx context.Context) ([]model.Session, []model.OpenFile, error) {
 	out, err := l.r.Run(ctx, "smbstatus", "-j")
 	if len(out) == 0 {
-		return nil, nil, fmt.Errorf("smbstatus failed (are you running as root, and is Samba 4.13 or newer installed?): %v", err)
+		if !osx.IsAdmin() {
+			return nil, nil, model.ErrNeedsFullAccess
+		}
+		return nil, nil, fmt.Errorf("smbstatus failed (is Samba 4.13 or newer installed?): %v", err)
 	}
 	lookup := func(uid int) string {
 		if u, err := user.LookupId(strconv.Itoa(uid)); err == nil {

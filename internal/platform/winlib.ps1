@@ -148,7 +148,7 @@ function Get-NetworkInfo {
             HasGateway = [bool]$c.IPv4DefaultGateway
             Category   = "$($c.NetProfile.NetworkCategory)"
             Profile    = "$($c.NetProfile.Name)"
-            Virtual    = [bool]($c.InterfaceDescription -match 'VMware|VirtualBox|Hyper-V|vEthernet|TAP-|WSL|Loopback')
+            Virtual    = [bool]($c.InterfaceDescription -match 'VMware|VirtualBox|Hyper-V|vEthernet|TAP-|WSL|Loopback|VPN|Tunnel|Wintun|WireGuard|Tailscale|ZeroTier|NordLynx|OpenVPN|AnyConnect|Hamachi|Npcap|Teredo|ISATAP|Bluetooth')
         }
     }
 }
@@ -159,7 +159,7 @@ function ConvertTo-SidString {
 }
 
 function Get-ShareInfo {
-    foreach ($s in @(Get-SmbShare -ErrorAction Stop | Where-Object { -not $_.Special })) {
+    foreach ($s in @(Get-SmbShare -ErrorAction Stop | Where-Object { -not $_.Special -and "$($_.ShareType)" -eq 'FileSystemDirectory' })) {
         $shareAces = @(Get-SmbShareAccess -Name $s.Name -ErrorAction SilentlyContinue | ForEach-Object {
             [pscustomobject]@{ Name = "$($_.AccountName)"; Sid = (ConvertTo-SidString "$($_.AccountName)"); Type = "$($_.AccessControlType)"; Right = "$($_.AccessRight)" }
         })
@@ -243,13 +243,35 @@ function Get-WfpInboundSmbDenyFilters {
 
 $script:FwAuditGuid = '{0CCE9226-69AE-11D9-BED3-505054503030}'   # Audit "Filtering Platform Connection"
 
+# The firewall audit setting ("Filtering Platform Connection"): a number 0..3 (1 = success, 2 = failure) or $null when it
+# cannot be read. "auditpol /get /r" has NO number column (checked on a real Windows 10 PC, 2026-12-17: it prints
+# "Inclusion Setting" as words, in the language of Windows), so the number is read from "auditpol /backup", which has a
+# "Setting Value" column. Needs administrator rights.
+function Get-FwAuditState {
+    $f = Join-Path (Join-Path $env:SystemRoot 'Temp') ('smbdoctor-audit-' + [guid]::NewGuid().ToString('N') + '.csv')
+    try {
+        $null = auditpol /backup "/file:$f" 2>&1
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $f)) { return $null }
+        $row = @(Get-Content -LiteralPath $f -ErrorAction Stop) | Where-Object { $_ -match [regex]::Escape($script:FwAuditGuid) } | Select-Object -First 1
+        if (-not $row) { return $null }
+        $n = 0
+        if ([int]::TryParse((($row -split ',')[-1]).Trim(), [ref]$n) -and $n -ge 0 -and $n -le 3) { return $n }
+        return $null
+    } catch { return $null }
+    finally { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+}
+# Sets the setting and THROWS when Windows refuses (not administrator, or a policy controls it).
+function Set-FwAuditState([int]$Value) {
+    $s = if ($Value -band 1) { 'enable' } else { 'disable' }
+    $f = if ($Value -band 2) { 'enable' } else { 'disable' }
+    $out = auditpol /set "/subcategory:$($script:FwAuditGuid)" "/success:$s" "/failure:$f" 2>&1
+    if ($LASTEXITCODE -ne 0) { throw ('Windows refused to change the firewall audit setting: ' + ((@($out) | ForEach-Object { "$_" }) -join ' ').Trim()) }
+}
 function Get-FirewallAuditEnabled {
     try {
-        $arg = "/subcategory:$($script:FwAuditGuid)"
-        $lines = @(auditpol /get $arg /r 2>$null | Where-Object { $_ -and $_.Trim() })
-        if ($lines.Count -lt 2) { return $null }
-        $v = ($lines[-1] -split ',')[-1].Trim()
-        return ((([int]$v) -band 2) -ne 0)      # 2 = failure auditing on (blocked connections are failures)
+        $v = Get-FwAuditState
+        if ($null -eq $v) { return $null }
+        return (($v -band 2) -ne 0)      # 2 = failure auditing on (blocked connections are failures)
     } catch { $null }
 }
 
@@ -305,10 +327,19 @@ function Get-LogonEvents {
     }
 }
 
+# Throws a plain message when the program has no administrator rights (instead of quietly returning an empty list).
+function Assert-Admin([string]$What) {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    if (-not (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw "$What needs full access (administrator rights)."
+    }
+}
+
 function Get-SessionInfo {
+    Assert-Admin 'Seeing who is connected'
     $neigh = @{}
     foreach ($n in @(Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue)) { $neigh["$($n.IPAddress)"] = "$($n.LinkLayerAddress)" }
-    foreach ($s in @(Get-SmbSession -ErrorAction SilentlyContinue)) {
+    foreach ($s in @(Get-SmbSession -ErrorAction Stop)) {
         $ip = "$($s.ClientComputerName)"
         $mac = $neigh[$ip]
         [pscustomobject]@{
@@ -320,7 +351,8 @@ function Get-SessionInfo {
 }
 
 function Get-OpenFileInfo {
-    foreach ($f in @(Get-SmbOpenFile -ErrorAction SilentlyContinue)) {
+    Assert-Admin 'Seeing open files'
+    foreach ($f in @(Get-SmbOpenFile -ErrorAction Stop)) {
         if ("$($f.Path)" -notmatch '^[A-Za-z]:\\') { continue }   # skip internal named pipes
         [pscustomobject]@{ FileId = $f.FileId; SessionId = $f.SessionId; Path = "$($f.Path)"; User = "$($f.ClientUserName)"; Client = "$($f.ClientComputerName)"; Locks = $f.Locks }
     }
@@ -328,7 +360,7 @@ function Get-OpenFileInfo {
 
 function Get-AccountInfo {
     foreach ($u in @(Get-LocalUser -ErrorAction Stop)) {
-        [pscustomobject]@{ Name = $u.Name; Enabled = [bool]$u.Enabled; PasswordRequired = [bool]$u.PasswordRequired; Sid = $u.SID.Value }
+        [pscustomobject]@{ Name = $u.Name; Enabled = [bool]$u.Enabled; PasswordRequired = [bool]$u.PasswordRequired; Sid = $u.SID.Value; Source = "$($u.PrincipalSource)"; Current = ($u.Name -eq $env:USERNAME) }
     }
 }
 

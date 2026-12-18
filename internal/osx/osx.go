@@ -3,6 +3,7 @@
 package osx
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -93,6 +94,21 @@ func RealUser() (home string, uid, gid int) {
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // elevate starts exe again with administrator rights, using the system's own password prompt.
+// elevateEnded receives a value when a started permission prompt was closed or refused (Linux: pkexec exits 126/127).
+// Windows and macOS report that directly from Elevate, because they wait for the answer.
+var elevateEnded = make(chan error, 1)
+
+// ElevateEnded lets a caller notice that the prompt it started was closed without approval.
+func ElevateEnded() <-chan error { return elevateEnded }
+
+// DrainElevateEnded forgets an old "prompt closed" signal before a new prompt is started.
+func DrainElevateEnded() {
+	select {
+	case <-elevateEnded:
+	default:
+	}
+}
+
 func elevate(exe string, args ...string) error {
 	switch runtime.GOOS {
 	case "windows":
@@ -124,7 +140,16 @@ func elevate(exe string, args ...string) error {
 		if err := c.Start(); err != nil {
 			return fmt.Errorf("cannot ask for administrator rights (pkexec not found): %w", err)
 		}
-		go func() { _ = c.Wait() }()
+		go func() { // exit code 126 = the person closed the prompt, 127 = not authorised: tell the server at once
+			err := c.Wait()
+			var ee *exec.ExitError
+			if errors.As(err, &ee) && (ee.ExitCode() == 126 || ee.ExitCode() == 127) {
+				select {
+				case elevateEnded <- errDeclined:
+				default:
+				}
+			}
+		}()
 		return nil
 	}
 }

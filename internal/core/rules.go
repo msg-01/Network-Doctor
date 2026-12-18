@@ -102,7 +102,9 @@ func Diagnose(f model.Facts) []model.Finding {
 	}
 
 	// --- network and the OS firewall ---
-	if len(prim) == 0 && !hasErr(f, "network") {
+	// when nothing at all could be read (the collector itself failed) the network is not "down": we just do not know
+	unreadable := len(f.Errors) > 0 && len(f.Networks) == 0 && f.ServiceRunning == nil && f.Listening == nil && !f.SharesKnown
+	if len(prim) == 0 && !hasErr(f, "network") && !unreadable {
 		add(mk("net-none", model.SevWarn, "This machine has no active network connection with a gateway",
 			"Without a normal LAN or Wi-Fi connection no device can reach it.", 21, "", "", "Connect it to the same router as the device."))
 	}
@@ -133,6 +135,8 @@ func Diagnose(f model.Facts) []model.Finding {
 			add(mk("ip-changed", model.SevWarn, "This machine got a new address since the last check",
 				c.Text+"\nA device that saved the old address (for example in the My Files app) can no longer find it.", 22, "", "",
 				"Change the saved address on the device to the new one. To stop it happening again, reserve an address for this machine in the router (DHCP reservation) or set a static IP."))
+		} else if c.Kind == "NetworkJoined" {
+			add(mk("net-joined", model.SevInfo, "This computer is on a different network than before", c.Text+"\nA phone must be on this same Wi-Fi / network to reach it, and must use the address shown on the Folders page.", 61, "", "", ""))
 		} else {
 			add(mk("net-renamed", model.SevInfo, "The OS sees this network as a new one", c.Text, 60, "", "", ""))
 		}
@@ -305,6 +309,11 @@ func Diagnose(f model.Facts) []model.Finding {
 		add(p)
 	}
 	for _, e := range f.Errors {
+		if unreadable {
+			add(mk("collector", model.SevWarn, "SMB Doctor could not read this computer's settings", e, 3, "", "",
+				"Run SMB Doctor again with full access. If it still fails, download the report from this page and send it."))
+			continue
+		}
 		add(mk("collector", model.SevInfo, "A check could not run", e, 95, "", "", ""))
 	}
 	problem := false
@@ -364,6 +373,9 @@ func RootCause(fs []model.Finding) model.RootCause {
 		return model.RootCause{Level: model.SevFail, Text: "Most likely cause: " + t.Title, Finding: t}
 	}
 	if t := best(model.SevWarn); t != nil {
+		if t.ID == "collector" {
+			return model.RootCause{Level: model.SevWarn, Text: "The check could not run: " + t.Title, Finding: t}
+		}
 		return model.RootCause{Level: model.SevWarn, Text: "No hard failure found on this machine. Most suspicious: " + t.Title, Finding: t}
 	}
 	for i := range fs { // nothing wrong was found, but some checks did not run: say so instead of "all clear"
