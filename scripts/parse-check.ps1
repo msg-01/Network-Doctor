@@ -1,7 +1,7 @@
 # Parses this project's PowerShell files with the PowerShell that runs this script and fails on a syntax error.
 # CI runs it with Windows PowerShell 5.1 (what the helper scripts really run in on a person's PC) and with PowerShell 7.
 $root = Split-Path -Parent $PSScriptRoot
-$files = @('internal/platform/winlib.ps1', 'internal/platform/windriver.ps1', 'scripts/parse-check.ps1')
+$files = @('internal/platform/winlib.ps1', 'internal/platform/windriver.ps1', 'tools/pc-test-kit/SMB-Doctor-PC-Test.ps1', 'scripts/parse-check.ps1')
 $bad = 0
 foreach ($f in $files) {
     $errs = $null

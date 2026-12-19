@@ -53,23 +53,23 @@ func TraceVerdict(t model.TraceResult, clientIP string, f *model.Facts) model.Ve
 				mine = " This machine's address is " + strings.Join(ips, " / ") + " - the device must use exactly that."
 			}
 		}
-		return model.Verdict{Level: model.SevWarn, Title: "Nothing reached this machine",
+		return model.Verdict{Level: model.SevWarn, Kind: "silent", Title: "Nothing reached this machine",
 			Text: text,
 			Next: "The problem is before this machine, not on it." + mine + " Check: the address saved in the device's app; that the device is on the same Wi-Fi network (not mobile data, a guest network, another band that the router isolates, or a VPN); and whether the router has client/AP isolation turned on."}
 	}
 
 	if src.Blocked > 0 && src.Answered == 0 {
-		return model.Verdict{Level: model.SevFail, Title: "The device reached this machine but was blocked",
+		return model.Verdict{Level: model.SevFail, Kind: "blocked", Title: "The device reached this machine but was blocked",
 			Text: fmt.Sprintf("%s tried %d time(s). Every attempt was refused before any password was checked.", src.IP, src.Attempts),
 			Next: blockedCause(f)}
 	}
 	if src.Answered > 0 && src.Blocked == 0 {
-		return model.Verdict{Level: model.SevOK, Title: "The connection was accepted - the network and firewall are fine",
+		return model.Verdict{Level: model.SevOK, Kind: "accepted", Title: "The connection was accepted - the network and firewall are fine",
 			Text: fmt.Sprintf("%s reached this machine %d time(s) and the connection was accepted.", src.IP, src.Attempts),
 			Next: "If the device still cannot open the share, the problem is the login or the permissions: look at the Activity page for refused logins, re-check the username and password in the app, and check the share permissions (Folders page)."}
 	}
 	if src.Blocked > 0 && src.Answered > 0 {
-		return model.Verdict{Level: model.SevWarn, Title: "Some attempts were blocked, some accepted",
+		return model.Verdict{Level: model.SevWarn, Kind: "mixed", Title: "Some attempts were blocked, some accepted",
 			Text: fmt.Sprintf("%s: %d attempt(s), %d accepted, %d blocked.", src.IP, src.Attempts, src.Answered, src.Blocked),
 			Next: blockedCause(f)}
 	}
@@ -84,7 +84,7 @@ func TraceVerdict(t model.TraceResult, clientIP string, f *model.Facts) model.Ve
 			next = blockedCause(f)
 		}
 	}
-	return model.Verdict{Level: model.SevFail, Title: "The request arrived but was never answered", Text: text, Next: next}
+	return model.Verdict{Level: model.SevFail, Kind: "unanswered", Title: "The request arrived but was never answered", Text: text, Next: next}
 }
 
 // blockedCause names the most likely blocker using what the diagnosis already knows.

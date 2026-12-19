@@ -322,6 +322,8 @@ type TraceOutcome struct {
 	Result  model.TraceResult `json:"result"`
 	Verdict model.Verdict     `json:"verdict"`
 	Diagnos DiagnoseResult    `json:"diagnosis"`
+	// Checklist is what to check on the phone itself; the points the facts and the verdict suggest are marked relevant
+	Checklist []model.CheckItem `json:"checklist"`
 }
 
 func (s *Service) StopTrace(ctx context.Context) (TraceOutcome, error) {
@@ -348,7 +350,7 @@ func (s *Service) StopTrace(ctx context.Context) (TraceOutcome, error) {
 	if v.Level == model.SevOK { // the device reached us, so its saved address is right: stop reporting the old change
 		platform.SaveNetworks(d.Facts.Networks)
 	}
-	return TraceOutcome{Result: res, Verdict: v, Diagnos: d}, nil
+	return TraceOutcome{Result: res, Verdict: v, Diagnos: d, Checklist: core.PhoneChecklist(d.Facts, client, &v)}, nil
 }
 
 // Recover undoes what a test that was cut short may have left behind (called once when the program starts).
@@ -397,6 +399,9 @@ func (s *Service) PhoneCard(ctx context.Context) model.PhoneCard {
 	}
 	if c.Notes == nil {
 		c.Notes = []string{}
+	}
+	if c.Checklist == nil {
+		c.Checklist = []model.CheckItem{}
 	}
 	if c.Shares == nil {
 		c.Shares = []string{}

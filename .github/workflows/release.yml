@@ -32,8 +32,13 @@ jobs:
             echo "The tagged commit is not on main."
             exit 1
           fi
-      - name: Release notes come from CHANGELOG.md
-        run: bash scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+      - name: Release notes (release-notes/vX.Y.Z.md if it exists, otherwise CHANGELOG.md)
+        run: |
+          if [ -s "release-notes/${GITHUB_REF_NAME}.md" ]; then
+            cp "release-notes/${GITHUB_REF_NAME}.md" notes.md
+          else
+            bash scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+          fi
       - name: Format, vet and tests
         run: |
           test -z "$(gofmt -l .)"

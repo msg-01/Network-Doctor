@@ -7,4 +7,6 @@
 *.md text eol=lf
 *.yml text eol=lf
 *.html text eol=lf
+*.bat text eol=crlf
+tools/pc-test-kit/*.txt text eol=crlf
 *.png binary

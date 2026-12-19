@@ -24,7 +24,7 @@ import (
 	"smbdoctor/internal/web"
 )
 
-const version = "3.0.4"
+const version = "3.1.0"
 
 // alreadyRunning returns the address of a copy of SMB Doctor that is running right now, or "".
 // It reads the address the running copy wrote down and checks that the page really answers.

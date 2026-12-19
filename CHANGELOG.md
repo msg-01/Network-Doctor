@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0
+**Phone-side checks.** Many connection failures happen before the computer sees anything, so the program now tells you what to check on the phone and the router.
+- **"If it still does not connect, check on the phone"** - a short list under the phone card on the Folders page, and under the answer of the phone test: connection type (SMB, not FTP), the address on the same Wi-Fi as the phone, Wi-Fi instead of mobile data (VPN, "switch to mobile data", client isolation, guest Wi-Fi), port 445, the user name and password (with the real account names; a Microsoft account needs its own password and not the PIN; anonymous only works with Guest), the folders the phone should list, and an address that changed since the phone was set up.
+- The points the facts or the test point at are marked **look here**: several addresses, a phone in a different network, nothing arrived, a Microsoft or Guest account, no shared folder, a changed address. When the phone test shows that nothing reached the computer, or that the connection was accepted, the list opens by itself.
+- The phone test's result now carries a `kind` (`silent`, `blocked`, `accepted`, `mixed`, `unanswered`) so the page never has to guess from the wording.
+- The list describes the fields of the form, never menu paths, because menus differ between phone versions.
+- **For testers and contributors:** `tools/pc-test-kit` (a read-only script for a real Windows PC), grouped release notes in `release-notes/` (the release workflow uses them), issue forms, a code of conduct, and `scripts/set-repo-address.*`.
+
 ## 3.0.4
 A new look and clearer words. No change to what the program checks or fixes.
 - **The path:** the Check page now shows the five stages a phone's request passes - Network, Firewall, Sharing service, Sign-in, Folder - and marks the one where it stops. Stages after it are dashed ("never reached"). Select a stage to jump to its details. While a check runs the stages light up one by one. Phone-width screens show the path top to bottom.

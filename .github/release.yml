@@ -1,0 +1,14 @@
+# Groups the automatic notes of a GitHub release. The hand-written notes come from CHANGELOG.md (scripts/release-notes.sh).
+changelog:
+  exclude:
+    labels: [skip-changelog]
+    authors: [dependabot]
+  categories:
+    - title: New
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Other changes
+      labels: ["*"]

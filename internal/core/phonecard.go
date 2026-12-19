@@ -74,6 +74,7 @@ func BuildPhoneCard(f model.Facts, findings []model.Finding, fallbackIP, hostnam
 	if len(c.Accounts) == 0 && !f.GuestEnabled && len(f.Accounts) > 0 {
 		c.Warnings = append(c.Warnings, "No account can sign in from a phone yet: every account is missing a password.")
 	}
+	c.Checklist = PhoneChecklist(f, "", nil)
 	for _, x := range findings {
 		if x.Severity == model.SevFail && len(c.Warnings) < 3 {
 			c.Warnings = append(c.Warnings, x.Title)

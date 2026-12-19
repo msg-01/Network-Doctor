@@ -45,3 +45,7 @@ What GitHub cannot check: the real Windows firewall, AVG, the UAC prompt, a Mac.
 ## The project website (GitHub Pages)
 `docs/index.html` is a one-page website (it uses `docs/assets/` and `docs/screenshots/`). To publish it once: on GitHub open **Settings > Pages**, set **Source: Deploy from a branch**, **Branch: main**, **Folder: /docs**, press Save. The address is `https://<your-name>.github.io/<repository>/`. The page finds the repository address from that URL, so its Download and Source links need no editing. `docs/.nojekyll` stops GitHub from rebuilding the files. After a redesign, take new screenshots (they use demo data) and replace the files in `docs/screenshots/` with the same names.
 
+
+## After creating the GitHub repository (once)
+The README and the issue form contain `YOUR-USER` / `YOUR-REPO`. Run `bash scripts/set-repo-address.sh <github-name> <repository-name>`
+(Windows PowerShell: `.\scripts\set-repo-address.ps1 <github-name> <repository-name>`), check `git diff`, commit and push.

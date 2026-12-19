@@ -1,0 +1,43 @@
+name: Bug report
+description: Something is wrong, confusing or missing in SMB Doctor
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The most useful thing you can add is the **report**: open the Check page, press **Download report**, and paste its text below.
+        Look through it first - it contains your computer's name, network addresses and share names. Remove anything you do not want to share.
+  - type: dropdown
+    id: system
+    attributes:
+      label: Which system is the computer that shares the folder?
+      options: [Windows 11, Windows 10, macOS, Linux, Raspberry Pi / Linux ARM, Other]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: SMB Doctor version
+      description: Shown in the program's Settings page, and in the name of the file you downloaded.
+      placeholder: "3.1.0"
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Plain words are fine. Say which page you were on.
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      placeholder: "1. Press Check my shared folder\n2. ..."
+  - type: textarea
+    id: report
+    attributes:
+      label: The report (Check page, Download report)
+      render: text
+  - type: textarea
+    id: phone
+    attributes:
+      label: The phone or other device (if it is about connecting)
+      description: Make and model, and the app you use to open the folder.

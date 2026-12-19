@@ -124,3 +124,12 @@ func TestPreviewSortsLikeExplorer(t *testing.T) {
 		}
 	}
 }
+
+// 3.1.0: the phone card and the phone test's answer carry the "check on the phone" list.
+func TestPhoneCardAndOutcomeCarryTheChecklist(t *testing.T) {
+	isolate(t)
+	s := New(&countColl{})
+	if c := s.PhoneCard(context.Background()); len(c.Checklist) < 5 {
+		t.Fatalf("the phone card needs the checklist, got %d items", len(c.Checklist))
+	}
+}

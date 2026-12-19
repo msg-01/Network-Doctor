@@ -216,6 +216,14 @@ ol.how li:before{content:counter(s);width:28px;height:28px;border-radius:50%;bac
 .prow .pv small{display:block;font-weight:400;font-size:13.5px;color:var(--mut);font-family:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;letter-spacing:0;margin-top:2px}
 .prow.best{background:var(--okb)}
 .prow .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--ok);color:#fff;font:700 12.5px "Atkinson Hyperlegible",system-ui,sans-serif;vertical-align:middle}
+.cl{margin:12px 0 0;padding:0;list-style:none;counter-reset:c}
+.cl li{counter-increment:c;position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--sheet)}
+.cl li::before{content:counter(c);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--brandb);color:var(--brand);font-weight:700;display:grid;place-items:center;font-size:14px}
+.cl li.rel{border-color:var(--warnl);background:var(--warnb)}
+.cl li.rel::before{background:#c98200;color:#fff}
+.cl b{color:var(--ink)}
+.cl .look{margin-left:8px;font-size:12.5px;padding:1px 8px;border-radius:99px;background:#c98200;color:#fff;font-weight:700;vertical-align:middle}
+.cl div{color:var(--tx);font-size:15px;margin-top:2px}
 .pstop{margin:0 0 16px;padding:14px 18px;border:1px solid var(--badl);border-left:6px solid var(--bad);border-radius:var(--r);background:var(--badb);color:var(--ink)}
 .pstop b{display:block;margin-bottom:4px}
 .pgood{margin:14px 0 0;color:var(--mut);font-size:14.5px;max-width:70ch}
@@ -399,7 +407,7 @@ VIEWS.test=()=>{const v=$('view'),st=TEST.state;
    st==='idle'&&h('div',{},h('div',{class:'radar'},h('div',{class:'core'},ic('phone'))),h('div',{class:'row',style:'justify-content:center;margin-top:20px;align-items:flex-end'},h('div',{style:'text-align:left'},h('label',{class:'f'},'Phone address (optional)'),ip),btn('Start the test',{kind:'p lg',id:'tstart',icon:'play',onclick:startTest}))),
    st==='running'&&h('div',{},h('div',{class:'radar'},h('i'),h('i'),h('i'),h('div',{class:'core'},ic('phone'))),h('h2',{style:'margin:14px 0 4px;color:var(--ink)'},'Listening - try the phone now'),h('div',{class:'sub',style:'margin:0 auto'},'Open the shared folder on your phone a few times.'),h('div',{class:'live',id:'livebox'},liveChips()),h('div',{style:'margin-top:20px'},btn('I tried it - show the answer',{kind:'p lg',id:'tstop',icon:'stop',onclick:stopTest}))),
    st==='working'&&h('div',{class:'empty'},h('div',{class:'spin'}),h('h4',{},'Working out what happened...')),
-   st==='done'&&(()=>{const o=TEST.out,vd=o.verdict,i={FAIL:'x',WARN:'alert',OK:'check',INFO:'info'}[vd.level];return h('div',{style:'text-align:left'},h('div',{class:'verdict t-'+vd.level},h('div',{class:'ic'},ic(i)),h('div',{class:'t'},h('h2',{},vd.title),h('p',{},vd.text))),h('div',{class:'todo',style:'margin-top:16px'},h('b',{},'What this means\n'),vd.next),h('div',{class:'live'},liveChips()),
+   st==='done'&&(()=>{const o=TEST.out,vd=o.verdict,i={FAIL:'x',WARN:'alert',OK:'check',INFO:'info'}[vd.level];return h('div',{style:'text-align:left'},h('div',{class:'verdict t-'+vd.level},h('div',{class:'ic'},ic(i)),h('div',{class:'t'},h('h2',{},vd.title),h('p',{},vd.text))),h('div',{class:'todo',style:'margin-top:16px'},h('b',{},'What this means\n'),vd.next),checklist(o.checklist,vd.kind==='silent'||vd.kind==='accepted'),h('div',{class:'live'},liveChips()),
     h('div',{class:'row',style:'margin-top:18px'},btn('See the full check',{kind:'p',icon:'pulse',onclick:()=>{DIAG=o.diagnosis;location.hash='#check'}}),btn('Test again',{icon:'refresh',onclick:()=>{TEST={state:'idle'};VIEWS.test()}})))})()))};
 function pollTest(){clearInterval(poll);poll=setInterval(async()=>{try{const s=await api('/api/trace/status');if(s.running){TEST.res=s.result;const b=$('livebox');if(b)b.replaceChildren(...liveChips())}else if(TEST.state==='running'){stopTest()}}catch(e){}},2500)}
 async function startTest(){const b=$('tstart');if(b){if(b.disabled)return;b.disabled=true}const ip=($('tip').value||'').trim();TEST.ip=ip;try{TEST.res=await api('/api/trace/start',{clientIp:ip});TEST.state='running';VIEWS.test();pollTest()}catch(e){toast(e.message,'bad');if(b)b.disabled=false}}
@@ -446,6 +454,7 @@ VIEWS.folders=async()=>{const v=$('view');v.replaceChildren(pageTop('Folders','W
  const holder=h('div',{id:'phonecard'},h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Getting the details for your phone...')));
  v.replaceChildren(pageTop('Folders','What you share, and who can open it.'),S.length>0&&holder,cards.length?h('div',{class:'grid eq',style:'margin-top:16px'},cards):h('div',{class:'card'},empty('folder','No shared folders','Use "Share safely" to share one.')));
  if(S.length>0){try{const c=await api('/api/phonecard');if(location.hash==='#folders')holder.replaceChildren(phoneCard(c,S,W))}catch(e){holder.replaceChildren(h('div',{class:'card'},empty('info','Could not get the phone details',e.message)))}}};
+function checklist(items,open){if(!(items||[]).length)return null;return h('details',{class:'checkphone',open:!!open,style:'margin-top:16px'},h('summary',{class:'link',style:'cursor:pointer'},'If it still does not connect, check on the phone'),h('ol',{class:'cl'},items.map(i=>h('li',{class:i.relevant?'rel':''},h('b',{},i.title,i.relevant&&h('span',{class:'look'},'look here')),h('div',{},i.detail)))))}
 function prow(label,value,note,copyable,o={}){return h('div',{class:'prow'+(o.best?' best':'')},h('div',{class:'pl'},label),h('div',{class:'pv'+(o.mono?' mono':'')},value,o.best&&h('span',{class:'tag'},'use this one'),note&&h('small',{},note)),copyable?btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy(value)}):h('span',{}))}
 function phoneCard(c,S,W){
  const best=c.addresses.length?c.addresses[0]:null,ip=best?best.ip:(W.ip||'');
@@ -461,6 +470,7 @@ function phoneCard(c,S,W){
   c.warnings.length>0&&h('div',{class:'pstop',style:'margin-top:16px'},h('b',{},'This will stop the phone from connecting'),c.warnings.map(w=>h('div',{},w)),h('div',{style:'margin-top:6px'},'Open the Check page to fix it.')),
   h('div',{class:'pform'},h('div',{class:'ph'},ic('phone'),'My Files > Add network storage > SMB'),rows),
   (c.notes||[]).length>0&&h('div',{class:'pgood'},h('b',{style:'color:var(--ink)'},'Good to know: '),(c.notes||[]).join(' ')),
+  checklist(c.checklist,false),
   c.guestOn&&h('div',{class:'todo'},h('b',{},'The Guest account is on\n'),'Anyone on your network could open a folder that is shared with everyone. Signing in anonymously is not recommended.'),
   c.shares.length>0&&h('div',{class:'pgood'},'After it connects, the phone lists these folders: '+c.shares.join(', ')+'.'),
   h('details',{style:'margin-top:14px'},h('summary',{class:'link',style:'cursor:pointer'},'Other apps and computers'),

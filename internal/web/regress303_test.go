@@ -58,3 +58,12 @@ func TestFontsAndLogoAreServedLocally(t *testing.T) {
 		}
 	}
 }
+
+// 3.1.0: the phone card endpoint carries the "check on the phone" list.
+func TestPhoneCardEndpointHasTheChecklist(t *testing.T) {
+	s, base := start(t)
+	c, b := do(t, "GET", base+"/api/phonecard", map[string]string{"X-Token": s.token}, "")
+	if c != 200 || !strings.Contains(b, `"checklist":[{`) || !strings.Contains(b, "same Wi-Fi as the phone") {
+		t.Fatalf("status %d, body %.300s", c, b)
+	}
+}

@@ -58,9 +58,10 @@ type PhoneCard struct {
 	DisplayName string         `json:"displayName"`
 	Accounts    []string       `json:"accounts"`
 	GuestOn     bool           `json:"guestOn"`
-	Shares      []string       `json:"shares"`   // the folders the phone lists after it has connected
-	Warnings    []string       `json:"warnings"` // plain-language problems that would stop the phone
-	Notes       []string       `json:"notes"`    // good-to-know tips that do not block the phone
+	Shares      []string       `json:"shares"`    // the folders the phone lists after it has connected
+	Warnings    []string       `json:"warnings"`  // plain-language problems that would stop the phone
+	Notes       []string       `json:"notes"`     // good-to-know tips that do not block the phone
+	Checklist   []CheckItem    `json:"checklist"` // what to check on the phone itself
 }
 
 type PhoneAddress struct {
@@ -199,6 +200,15 @@ type Verdict struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
 	Next  string `json:"next"`
+	// Kind says what happened without relying on the wording: silent | blocked | accepted | mixed | unanswered | "" (not a test result)
+	Kind string `json:"kind,omitempty"`
+}
+
+// CheckItem is one line of the "check on the phone" list. Relevant means the facts point at it.
+type CheckItem struct {
+	Title    string `json:"title"`
+	Detail   string `json:"detail"`
+	Relevant bool   `json:"relevant"`
 }
 
 func Bool(v bool) *bool { return &v }
