@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.4
+A new look and clearer words. No change to what the program checks or fixes.
+- **The path:** the Check page now shows the five stages a phone's request passes - Network, Firewall, Sharing service, Sign-in, Folder - and marks the one where it stops. Stages after it are dashed ("never reached"). Select a stage to jump to its details. While a check runs the stages light up one by one. Phone-width screens show the path top to bottom.
+- **All clear:** when nothing is wrong the page says so and offers the next two steps (phone test, what to type on the phone).
+- **New identity:** a light header with the seven pages as tabs instead of the dark sidebar, flat cards with thin lines, pine-teal instead of indigo, and the type family Atkinson Hyperlegible (made for easy reading) served from the program itself - the page still loads nothing from the internet. New logo: a folder with a pulse line.
+- **Devices:** a summary line on top (how many are connected, how many signed in without a password, how many are not marked as yours yet, the newest connection) and clearer words on the cards ("Signed in without a password", "Marked as yours", "Which folders can mike open?").
+- **Phone card:** it is now one form that mirrors the Samsung "My Files" screen field by field - Type, Address, Port, User name, Password, Display name - with the best address marked "use this one", problems that would stop the phone in a red band on top, and tips below.
+- **Website and README:** a one-page website for GitHub Pages (`docs/index.html`, set up in `docs/RELEASING.md`), a new README picture, refreshed screenshots including the all-clear and "needs full access" states.
+- Text contrast is at least 4.5:1 everywhere (checked); animations respect "reduce motion".
+
 ## 3.0.3
 Fixes from a full audit of 3.0.2 (22 issues) and from a test run on a real Windows 10 PC (2026-12-17). Every fix has a regression test.
 - **Phone test (Windows):** it now checks that Windows really accepted the firewall-audit change. Before, a refused change (no administrator rights, or a policy) still looked like success and ended with the false answer "nothing reached this machine". The test page now asks for **Unlock full access** instead, and a failed restore keeps the safety note so the next start tries again. Any PowerShell failure now arrives as a plain message.

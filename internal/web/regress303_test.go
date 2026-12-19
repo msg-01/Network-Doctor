@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,5 +37,24 @@ func TestClosedPasswordPromptUnlocksTheButton(t *testing.T) {
 	}
 	if err := s.elevate(); err != nil {
 		t.Fatalf("the second click must work after the prompt was closed: %v", err)
+	}
+}
+
+// 3.0.4: the page's font and logo are served from the program itself (the page may not load anything from the internet),
+// and the content-security policy still allows them.
+func TestFontsAndLogoAreServedLocally(t *testing.T) {
+	_, base := start(t)
+	for path, want := range map[string]string{"/fonts/atkinson-400.woff2": "wOF2", "/fonts/atkinson-700.woff2": "wOF2", "/logo.svg": "<svg", "/fonts/OFL.txt": "SIL OPEN FONT LICENSE"} {
+		c, b := do(t, "GET", base+path, nil, "")
+		if c != 200 || !strings.Contains(b, want) {
+			t.Errorf("%s: status %d, expected to contain %q", path, c, want)
+		}
+	}
+	// nothing on the page may point to another site
+	_, page := do(t, "GET", base+"/", nil, "")
+	for _, bad := range []string{"https://fonts.", "https://cdn", "http://cdn", "googleapis"} {
+		if strings.Contains(page, bad) {
+			t.Errorf("the page refers to an outside address (%q)", bad)
+		}
 	}
 }

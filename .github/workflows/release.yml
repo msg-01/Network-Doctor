@@ -1,4 +1,4 @@
-# Runs when a tag like v3.0.3 is pushed (the gitship tool does that for you: gitship release).
+# Runs when a tag like v3.0.4 is pushed (the gitship tool does that for you: gitship release).
 name: Release
 
 on:

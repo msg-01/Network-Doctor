@@ -4,99 +4,254 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SMB Doctor</title>
-<style>
-:root{--ink:#0f172a;--tx:#1e293b;--mut:#5b6b82;--line:#e6e8f0;--bg:#f3f4f9;--card:#fff;--brand:#4f46e5;--brand2:#7c3aed;
---ok:#047857;--okb:#ecfdf5;--okl:#a7f3d0;--warn:#b45309;--warnb:#fffbeb;--warnl:#fde68a;--bad:#be123c;--badb:#fff1f2;--badl:#fecdd3;--inf:#1d4ed8;--infb:#eff6ff;--infl:#bfdbfe;
---sh:0 1px 2px rgba(15,23,42,.05),0 10px 30px -12px rgba(15,23,42,.14);--r:18px}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;font:15px/1.55 "Inter","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+:root{--paper:#f2f5f4;--bg:#f2f5f4;--sheet:#fff;--card:#fff;--ink:#13242b;--tx:#22343a;--mut:#4d5f66;--line:#d5dfdd;--line2:#bccac7;
+--brand:#0f3a47;--brandh:#0a2c36;--brandb:#e4eef0;--brand2:#0f3a47;
+--ok:#1f7a4d;--okb:#eaf5ee;--okl:#bcdcc9;--warn:#8f5b00;--warnb:#fbf3e1;--warnl:#e8cd8c;--bad:#b42318;--badb:#fcedeb;--badl:#efc0bb;--inf:#1f5f9e;--infb:#eaf2fa;--infl:#bbd3ea;
+--r:10px;--sh:none;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.55 "Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;color:var(--tx);background:var(--paper);-webkit-font-smoothing:antialiased}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
-aside{background:linear-gradient(175deg,#0f172a 0%,#1e1b4b 100%);color:#c7cbe0;padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-.logo{display:flex;gap:12px;align-items:center;padding:4px 10px 26px}
-.logo b{display:block;color:#fff;font-size:17px;letter-spacing:-.01em;line-height:1.1}.logo small{color:#8f95b8;font-size:12px}
-.mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px -6px rgba(124,58,237,.7)}
-nav a{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:12px;color:#aab0cf;text-decoration:none;font-weight:500;margin-bottom:3px;cursor:pointer;transition:.15s}
-nav a:hover{background:rgba(255,255,255,.07);color:#fff}nav a.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 0 #a5b4fc}
-.sp{flex:1}.me{margin:0 6px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);font-size:12.5px;color:#aab0cf}
-.me b{color:#fff;display:block;font-size:13.5px;margin-bottom:2px}.me .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:6px}.me .dot.lim{background:#fbbf24}
-main{padding:34px 44px 60px;max-width:1120px;width:100%}
-.top{display:flex;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap}
-h1{font-size:30px;letter-spacing:-.025em;line-height:1.15;margin:0;color:var(--ink)}.sub{color:var(--mut);margin:6px 0 0;max-width:640px}
-.view{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid rgba(230,232,240,.8);padding:24px}
-.card+.card,.card+.grid,.grid+.card{margin-top:18px}
-.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 20px;cursor:pointer;display:inline-flex;gap:9px;align-items:center;transition:.15s;color:var(--tx);background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
-.btn:hover{box-shadow:inset 0 0 0 1px #c9cde0;background:#fafbff}.btn:disabled{opacity:.5;cursor:default}
-.btn.p{color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 8px 22px -8px rgba(99,70,229,.75)}.btn.p:hover{filter:brightness(1.07);transform:translateY(-1px)}
-.btn.lg{padding:15px 26px;font-size:16px;border-radius:14px}.btn.sm{padding:7px 13px;font-size:13.5px;border-radius:10px}.btn.bad{color:var(--bad)}
-input{font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--tx);outline:0;min-width:0}
-input:focus{border-color:#a5b4fc;box-shadow:0 0 0 4px rgba(99,102,241,.15)}
-label.f{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--tx)}
-.hero{display:grid;grid-template-columns:1fr 300px;gap:30px;align-items:center;background:linear-gradient(135deg,#fff 40%,#f1efff 100%)}
-.hero h2{font-size:26px;letter-spacing:-.02em;line-height:1.2;margin:0 0 10px;color:var(--ink)}.hero p{color:var(--mut);margin:0 0 20px}
-.hero svg.art{width:100%;height:auto}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.link{background:none;border:0;color:var(--brand);font:inherit;font-weight:600;cursor:pointer;padding:0}
-.verdict{display:flex;gap:22px;align-items:center;border:1px solid;flex-wrap:wrap;padding:22px 24px;border-radius:16px}
-.verdict .ic{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;flex:none}.verdict .ic svg{width:34px;height:34px}
-.verdict .t{flex:1;min-width:260px}.verdict .eb{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
-.verdict h2{margin:0;font-size:23px;line-height:1.25;letter-spacing:-.015em;color:var(--ink)}.verdict p{margin:6px 0 0;color:#475569;white-space:pre-line}
-.t-OK{background:var(--okb);border-color:var(--okl)}.t-OK .ic{background:#d1fae5;color:var(--ok)}.t-OK .eb{color:var(--ok)}
-.t-WARN{background:var(--warnb);border-color:var(--warnl)}.t-WARN .ic{background:#fef3c7;color:var(--warn)}.t-WARN .eb{color:var(--warn)}
-.t-FAIL{background:var(--badb);border-color:var(--badl)}.t-FAIL .ic{background:#ffe4e6;color:var(--bad)}.t-FAIL .eb{color:var(--bad)}
-.t-INFO{background:var(--infb);border-color:var(--infl)}.t-INFO .ic{background:#dbeafe;color:var(--inf)}.t-INFO .eb{color:var(--inf)}
-h3.sec{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:30px 0 12px;font-weight:700}
-.item{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
-.item>summary{list-style:none;display:flex;gap:14px;align-items:center;padding:15px 18px;cursor:pointer}.item>summary::-webkit-details-marker{display:none}
-.item .bubble{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none}
-.item .bubble svg{width:19px;height:19px}.item .ti{flex:1;font-weight:600;color:var(--ink);line-height:1.35}.item .ti small{display:block;font-weight:400;color:var(--mut);font-size:13.5px}
-.item .chev{color:#a0a6bd;transition:.2s}.item[open]>summary .chev{transform:rotate(90deg)}
-.item .body{padding:0 18px 18px 68px;color:#475569}.pre{white-space:pre-wrap}
-.todo{margin-top:12px;padding:12px 14px;border-radius:12px;background:#f6f7fc;border:1px solid var(--line);white-space:pre-wrap;color:var(--tx)}.todo b{color:var(--ink)}
-.b-OK{background:var(--okb);color:var(--ok)}.b-WARN{background:var(--warnb);color:var(--warn)}.b-FAIL{background:var(--badb);color:var(--bad)}.b-INFO{background:var(--infb);color:var(--inf)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
-.good{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 18px;color:#475569;font-size:14px}.good div{display:flex;gap:8px;align-items:center}.good svg{width:16px;height:16px;color:var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;align-items:start}.grid>.card{margin:0!important;padding:20px}
-.dev{display:flex;flex-direction:column;gap:14px}.dev .hd{display:flex;gap:14px;align-items:center}
-.av{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:#eef0ff;color:var(--brand);flex:none}.av svg{width:25px;height:25px}
-.dev h4{margin:0;font-size:16.5px;color:var(--ink);line-height:1.25}.dev .m{color:var(--mut);font-size:13.5px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px}.kv span:nth-child(odd){color:var(--mut)}
-.acc{display:grid;gap:6px}.acc div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px;padding:8px 12px;border-radius:10px;background:#f6f7fc}
-.l-Full{background:var(--badb);color:var(--bad)}.l-Change{background:var(--warnb);color:var(--warn)}.l-Read{background:var(--infb);color:var(--inf)}.l-None{background:#eef0f4;color:var(--mut)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{display:flex;gap:14px;padding:18px;border-radius:16px;border:1px solid var(--line);background:#fff;opacity:.55;transition:.25s}
-.step.on{opacity:1;border-color:#c7c9fb;box-shadow:0 10px 26px -14px rgba(79,70,229,.55)}.step.done{opacity:1}
-.step .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#eef0ff;color:var(--brand);flex:none}.step.done .n{background:var(--okb);color:var(--ok)}
-.step b{color:var(--ink);display:block}.step span{color:var(--mut);font-size:13.5px}
+.app{min-height:100vh}
+/* header: the brand, the seven pages as tabs, and which computer this is */
+aside{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:6px;height:66px;padding:0 28px;background:var(--sheet);border-bottom:1px solid var(--line);color:var(--tx)}
+.logo{display:flex;gap:11px;align-items:center;padding:0 24px 0 0;flex:none}
+.logo b{display:block;color:var(--ink);font-size:18px;letter-spacing:-.01em;line-height:1.05}
+.logo small{display:block;color:var(--mut);font-size:12.5px;line-height:1.25}
+.mark{width:38px;height:38px;flex:none;display:block}
+.mark svg{width:100%;height:100%;display:block;stroke:none;fill:none}
+nav{display:flex;align-self:stretch;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{display:flex;gap:8px;align-items:center;padding:0 13px;margin-top:3px;color:var(--mut);text-decoration:none;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);font-weight:700;border-bottom-color:var(--brand)}
+.sp{flex:1}
+.me{flex:none;font-size:13.5px;color:var(--mut);text-align:right;line-height:1.3;padding-left:12px}
+.me b{display:block;color:var(--ink);font-size:14px}
+.me .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:7px;box-shadow:none}
+.me .dot.lim{background:#c98200}
+main{padding:40px 32px 90px;max-width:1040px;margin:0 auto;width:100%}
+.top{display:flex;align-items:flex-end;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+h1{font-size:34px;letter-spacing:-.022em;line-height:1.1;margin:0;color:var(--ink);font-weight:700}
+.sub{color:var(--mut);margin:8px 0 0;max-width:62ch}
+.view{animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}}
+.card{background:var(--sheet);border-radius:var(--r);border:1px solid var(--line);padding:24px}
+.card+.card,.card+.grid,.grid+.card{margin-top:16px}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line2);border-radius:8px;padding:10px 18px;cursor:pointer;display:inline-flex;gap:9px;align-items:center;transition:background .12s,border-color .12s;color:var(--ink);background:var(--sheet)}
+.btn:hover{border-color:var(--brand);background:var(--brandb)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.p{color:#fff;background:var(--brand);border-color:var(--brand)}
+.btn.p:hover{background:var(--brandh);border-color:var(--brandh)}
+.btn.lg{padding:14px 24px;font-size:17px;border-radius:9px}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:7px}
+.btn.bad{color:var(--bad)}
+.btn.bad:hover{background:var(--badb);border-color:var(--bad)}
+input{font:inherit;padding:10px 13px;border-radius:8px;border:1px solid var(--line2);background:#fff;color:var(--tx);outline:0;min-width:0}
+input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(15,58,71,.16)}
+label.f{display:block;font-weight:700;font-size:14px;margin-bottom:6px;color:var(--ink)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--brand);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+/* ---- the path: where a phone's request travels, and where it stops ---- */
+.pathbox{margin:0}
+.path{display:grid;grid-template-columns:repeat(5,1fr);margin:0;padding:0;list-style:none}
+.stage{position:relative;padding:0 8px;text-align:center;cursor:default}
+.stage[data-go]{cursor:pointer}
+.stage::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:0;border-top:3px dashed var(--line2)}
+.stage:first-child::before{display:none}
+.stage.reached::before{border-top:3px solid var(--brand)}
+.node{position:relative;z-index:1;width:28px;height:28px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--sheet);border:3px solid var(--line2);color:#fff}
+.node svg{width:15px;height:15px;stroke-width:3}
+.st-OK .node{background:var(--ok);border-color:var(--ok)}
+.st-WARN .node{background:#c98200;border-color:#c98200}
+.st-FAIL .node{background:var(--bad);border-color:var(--bad);box-shadow:0 0 0 6px var(--badb)}
+.st-none .node{color:var(--mut)}
+.stage b{display:block;margin-top:12px;color:var(--ink);line-height:1.25}
+.stage span{display:block;margin:3px auto 0;max-width:19ch;color:var(--mut);font-size:14px;line-height:1.35}
+.st-FAIL span{color:var(--bad)}
+.stage:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:8px}
+.stage[data-go]:hover b{text-decoration:underline;text-underline-offset:3px}
+.pathnote{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:14.5px}
+.run .node{animation:beat 1.8s ease-in-out infinite;border-color:var(--brand)}
+.run:nth-child(2) .node{animation-delay:.25s}.run:nth-child(3) .node{animation-delay:.5s}.run:nth-child(4) .node{animation-delay:.75s}.run:nth-child(5) .node{animation-delay:1s}
+@keyframes beat{0%,70%,100%{background:var(--sheet);transform:scale(1)}
+35%{background:var(--brand);transform:scale(1.18)}
+}
+/* ---- the first screen ---- */
+.hero h2{font-size:38px;letter-spacing:-.025em;line-height:1.08;margin:0 0 12px;color:var(--ink);max-width:19ch;font-weight:700}
+.hero p{color:var(--mut);margin:0 0 22px;max-width:56ch;font-size:17px}
+.hero .heropath .pathnote{max-width:none;font-size:14.5px;margin:22px 0 0;padding:0;border-top:0}
+.heropath{margin-top:30px;padding-top:26px;border-top:1px solid var(--line)}
+.verdict{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;padding:24px 26px;border:1px solid var(--line);border-left:6px solid var(--line2);border-radius:var(--r);background:var(--sheet);margin-top:16px}
+.verdict .ic{display:none}
+.verdict .t{flex:1;min-width:260px}
+.verdict .eb{font-size:14.5px;font-weight:700;margin-bottom:4px}
+.verdict h2{margin:0;font-size:27px;line-height:1.2;letter-spacing:-.018em;color:var(--ink);font-weight:700;max-width:30ch}
+.verdict p{margin:8px 0 0;color:var(--tx);white-space:pre-line;max-width:62ch}
+.t-OK{border-left-color:var(--ok)}.t-OK .eb{color:var(--ok)}
+.t-WARN{border-left-color:#c98200}.t-WARN .eb{color:var(--warn)}
+.t-FAIL{border-left-color:var(--bad)}.t-FAIL .eb{color:var(--bad)}
+.t-INFO{border-left-color:var(--inf)}.t-INFO .eb{color:var(--inf)}
+.nexts{margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--line);color:var(--mut);font-size:15px;max-width:62ch}
+h3.sec{font-size:19px;letter-spacing:-.01em;color:var(--ink);margin:36px 0 12px;font-weight:700}
+.item{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.item>summary{list-style:none;display:flex;gap:14px;align-items:center;padding:15px 18px;cursor:pointer}
+.item>summary::-webkit-details-marker{display:none}
+.item>summary:hover{background:var(--paper)}
+.item .bubble{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.item .bubble svg{width:18px;height:18px}
+.item .ti{flex:1;font-weight:700;color:var(--ink);line-height:1.35}
+.item .ti small{display:block;font-weight:400;color:var(--mut);font-size:14.5px}
+.item .chev{color:var(--mut);transition:transform .15s}
+.item[open]>summary .chev{transform:rotate(90deg)}
+.item .body{padding:0 18px 18px 66px;color:var(--tx)}
+.pre{white-space:pre-wrap}
+.todo{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--paper);border:1px solid var(--line);white-space:pre-wrap;color:var(--tx)}
+.todo b{color:var(--ink)}
+.b-OK{background:var(--okb);color:var(--ok)}
+.b-WARN{background:var(--warnb);color:var(--warn)}
+.b-FAIL{background:var(--badb);color:var(--bad)}
+.b-INFO{background:var(--infb);color:var(--inf)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.good{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 22px;color:var(--tx);font-size:15px}
+.good div{display:flex;gap:9px;align-items:center}
+.good svg{width:16px;height:16px;color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.grid>.card{margin:0!important;padding:20px}
+.grid.eq{align-items:stretch}
+.dev{display:flex;flex-direction:column;gap:14px}
+.dev .hd{display:flex;gap:14px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--brandb);color:var(--brand);flex:none}
+.av svg{width:23px;height:23px}
+.dev h4{margin:0;font-size:17.5px;color:var(--ink);line-height:1.25}
+.dev .m{color:var(--mut);font-size:14.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;font-size:14.5px}
+.kv span:nth-child(odd){color:var(--mut)}
+.acc{display:grid;gap:6px}
+.acc div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:15px;padding:8px 12px;border-radius:8px;background:var(--paper)}
+.l-Full{background:var(--badb);color:var(--bad)}
+.l-Change{background:var(--warnb);color:var(--warn)}
+.l-Read{background:var(--infb);color:var(--inf)}
+.l-None{background:#e8edec;color:var(--mut)}
+/* ---- devices: one sentence of facts above the cards ---- */
+.strip{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;padding:14px 20px;margin:0 0 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--sheet)}
+.strip .si{display:flex;gap:9px;align-items:center;color:var(--ink)}
+.strip .si i{width:11px;height:11px;border-radius:50%;background:var(--line2);flex:none}
+.strip .si.ok i{background:var(--ok)}.strip .si.warn i{background:#c98200}.strip .si.inf i{background:var(--inf)}
+.strip .si b{font-size:17px}
+.strip .si.late{color:var(--mut);margin-left:auto}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{display:flex;gap:14px;padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--sheet);opacity:.6;transition:opacity .2s}
+.step.on{opacity:1;border-color:var(--brand)}
+.step.done{opacity:1}
+.step .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--brandb);color:var(--brand);flex:none}
+.step.done .n{background:var(--okb);color:var(--ok)}
+.step b{color:var(--ink);display:block}
+.step span{color:var(--mut);font-size:14.5px}
 .radar{position:relative;width:150px;height:150px;margin:6px auto 0;display:grid;place-items:center}
-.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);opacity:0;animation:ping 2.4s ease-out infinite}.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
-@keyframes ping{0%{transform:scale(.35);opacity:.55}100%{transform:scale(1);opacity:0}}
-.radar .core{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 10px 26px -8px rgba(99,70,229,.8)}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);opacity:0;animation:ping 2.4s ease-out infinite}
+.radar i:nth-child(2){animation-delay:.8s}
+.radar i:nth-child(3){animation-delay:1.6s}
+@keyframes ping{0%{transform:scale(.35);opacity:.55}
+100%{transform:scale(1);opacity:0}
+}
+.radar .core{width:62px;height:62px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;position:relative}
 .live{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
-.tl .ev{display:flex;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);align-items:center}.tl .ev:last-child{border:0}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 4px #f1f2f8}.d-Success{background:#10b981}.d-FAILED{background:#f43f5e}.d-Guest{background:#f59e0b}
-.ev .w{flex:1;min-width:0}.ev .w b{color:var(--ink)}.ev .w small{display:block;color:var(--mut)}.ev time{color:var(--mut);font-size:13px;white-space:nowrap}
-.seg{display:inline-flex;background:#e9ebf4;border-radius:12px;padding:4px}.seg button{border:0;background:none;font:inherit;font-weight:600;color:var(--mut);padding:7px 15px;border-radius:9px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
-.addr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:12px;background:#f6f7fc;border:1px solid var(--line);margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;word-break:break-all}
-.cmd{background:#0f172a;color:#e2e8f0;border-radius:14px;padding:16px 18px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
-ol.how{margin:0;padding:0;list-style:none;counter-reset:s}ol.how li{counter-increment:s;display:flex;gap:14px;margin:0 0 12px;align-items:flex-start}
-ol.how li:before{content:counter(s);width:28px;height:28px;border-radius:50%;background:#eef0ff;color:var(--brand);font-weight:700;display:grid;place-items:center;flex:none;font-size:13.5px}
-.tog{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line)}.tog:last-child{border:0}.tog b{display:block;color:var(--ink)}.tog span{color:var(--mut);font-size:13.5px}
-.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%;padding:0}
-.sw i{position:absolute;inset:0;border-radius:99px;background:#cfd3e4;transition:.2s}.sw i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.sw input:checked+i{background:linear-gradient(135deg,var(--brand),var(--brand2))}.sw input:checked+i:after{transform:translateX(20px)}
-.banner{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;margin-bottom:22px;background:var(--warnb);border:1px solid var(--warnl);color:#78350f;flex-wrap:wrap}.banner b{color:#78350f}.banner .sp{flex:1}
-.empty{text-align:center;padding:46px 20px;color:var(--mut)}.empty svg.i{width:46px;height:46px;color:#b6bbd3;stroke-width:1.4}.empty h4{margin:14px 0 4px;color:var(--ink);font-size:17px}
-.spin{width:44px;height:44px;border-radius:50%;border:4px solid #e3e5f6;border-top-color:var(--brand);animation:sp 1s linear infinite;margin:0 auto 18px}@keyframes sp{to{transform:rotate(1turn)}}
-#scrim{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.tl .ev{display:flex;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);align-items:center}
+.tl .ev:last-child{border:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.d-Success{background:var(--ok)}
+.d-FAILED{background:var(--bad)}
+.d-Guest{background:#c98200}
+.ev .w{flex:1;min-width:0}
+.ev .w b{color:var(--ink)}
+.ev .w small{display:block;color:var(--mut)}
+.ev time{color:var(--mut);font-size:14px;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;padding:3px;background:var(--sheet)}
+.seg button{border:0;background:none;font:inherit;font-weight:700;color:var(--mut);padding:6px 14px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff}
+.addr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:8px;background:var(--paper);border:1px solid var(--line);margin-top:8px;font-family:var(--mono);font-size:14px;word-break:break-all}
+.cmd{background:var(--ink);color:#e6efee;border-radius:8px;padding:16px 18px;font:13.5px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word}
+ol.how{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.how li{counter-increment:s;display:flex;gap:14px;margin:0 0 12px;align-items:flex-start}
+ol.how li:before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--brandb);color:var(--brand);font-weight:700;display:grid;place-items:center;flex:none;font-size:14px}
+.tog{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line)}
+.tog:last-child{border:0}
+.tog b{display:block;color:var(--ink)}
+.tog span{color:var(--mut);font-size:14.5px}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%;padding:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#aebcb9;transition:background .15s}
+.sw i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;left:3px;top:3px;transition:transform .15s}
+.sw input:checked+i{background:var(--brand)}
+.sw input:checked+i:after{transform:translateX(20px)}
+.banner{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:var(--r);margin-bottom:22px;background:var(--warnb);border:1px solid var(--warnl);color:#5e3d00;flex-wrap:wrap}
+.banner b{color:#5e3d00}
+.banner .sp{flex:1}
+.empty{text-align:center;padding:46px 20px;color:var(--mut)}
+.empty svg.i{width:44px;height:44px;color:var(--line2);stroke-width:1.4}
+.empty h4{margin:14px 0 4px;color:var(--ink);font-size:18px}
+.spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand);animation:sp 1s linear infinite;margin:0 auto 18px}
+@keyframes sp{to{transform:rotate(1turn)}
+}
+#scrim{position:fixed;inset:0;background:rgba(19,36,43,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
 #scrim.on{display:flex}
-#scrim .box{background:#fff;border-radius:22px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:28px;box-shadow:0 30px 80px -20px rgba(15,23,42,.5);animation:rise .25s ease both}
-#scrim h3{margin:0 0 14px;font-size:20px;color:var(--ink);letter-spacing:-.01em}
+#scrim .box{background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:28px;animation:fade .2s ease both}
+#scrim h3{margin:0 0 14px;font-size:21px;color:var(--ink);letter-spacing:-.01em}
 #toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:30}
-.toast{background:var(--ink);color:#fff;padding:13px 18px;border-radius:14px;max-width:380px;box-shadow:0 14px 34px -10px rgba(15,23,42,.5);animation:rise .3s ease both}.toast.bad{background:#9f1239}.toast.ok{background:#047857}
-@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px;gap:4px}.logo{padding:0 10px 0 4px}nav{display:flex;flex-wrap:wrap;gap:2px}nav a{padding:8px 10px;font-size:13.5px}nav a span{display:none}.me,aside .sp{display:none}main{padding:22px 16px 50px}.hero{grid-template-columns:1fr}.hero svg.art{display:none}.steps{grid-template-columns:1fr}}
-@media(max-width:600px){.item .chip{display:none}.verdict{padding:18px}.top{margin-bottom:16px}h1{font-size:25px}}
-.sw input:focus-visible+i,nav a:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid #818cf8;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.toast{background:var(--ink);color:#fff;padding:13px 18px;border-radius:10px;max-width:380px;animation:fade .25s ease both}
+.toast.bad{background:#8a1c12}
+.toast.ok{background:#17603c}
+/* ---- phone card: the same fields in the same order as the Samsung "My Files" form ---- */
+.pform{margin:18px 0 0;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;background:var(--sheet)}
+.pform .ph{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--brandb);color:var(--brand);font-weight:700;border-bottom:1px solid var(--line2)}
+.prow{display:grid;grid-template-columns:128px 1fr auto;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .pl{color:var(--mut);font-size:14.5px}
+.prow .pv{color:var(--ink);font-size:18px;font-weight:700;word-break:break-all}
+.prow .pv.mono{font-family:var(--mono);font-size:17px;letter-spacing:.01em}
+.prow .pv small{display:block;font-weight:400;font-size:13.5px;color:var(--mut);font-family:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;letter-spacing:0;margin-top:2px}
+.prow.best{background:var(--okb)}
+.prow .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--ok);color:#fff;font:700 12.5px "Atkinson Hyperlegible",system-ui,sans-serif;vertical-align:middle}
+.pstop{margin:0 0 16px;padding:14px 18px;border:1px solid var(--badl);border-left:6px solid var(--bad);border-radius:var(--r);background:var(--badb);color:var(--ink)}
+.pstop b{display:block;margin-bottom:4px}
+.pgood{margin:14px 0 0;color:var(--mut);font-size:14.5px;max-width:70ch}
+@media(max-width:1100px){.me{display:none}}
+@media(max-width:900px){aside{height:auto;flex-wrap:wrap;padding:10px 14px 0;gap:0}
+.logo{padding:0 12px 10px 0}
+nav{order:3;flex:1 0 100%;height:46px}
+nav a{padding:0 12px}
+main{padding:24px 16px 70px}
+.steps{grid-template-columns:1fr}
+.hero h2{font-size:30px}
+.prow{grid-template-columns:1fr auto}
+.prow .pl{grid-column:1/-1;margin-bottom:-6px}
+}
+@media(max-width:680px){
+.path{grid-template-columns:1fr;gap:0;text-align:left}
+.stage.reached::before{border-left:3px dashed var(--line2);border-top:0}
+.stage.lead::before{border-left:3px solid var(--brand);border-top:0}
+.stage:first-child::before{display:block}
+.stage:last-child::before{display:none}
+.stage{display:grid;grid-template-columns:34px 1fr;column-gap:12px;text-align:left;padding:0 0 18px}
+.stage::before{top:30px;left:14px;width:0;height:calc(100% - 28px);border-top:0;border-left:3px dashed var(--line2)}
+.stage:last-child{padding-bottom:0}
+.node{margin:0}
+.stage b{margin-top:2px}
+.stage span{margin:2px 0 0;max-width:none}
+.stage b,.stage span{grid-column:2}
+.item .chip{display:none}
+.verdict{padding:18px}
+.top{margin-bottom:16px}
+h1{font-size:27px}
+.hero h2{font-size:27px}
+}
+.sw input:focus-visible+i,nav a:focus-visible,.btn:focus-visible,.link:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -167,7 +322,8 @@ const known=()=>store.get('devices',{}),OSN=()=>({windows:'Windows',macos:'macOS
 
 /* ------------ shell ------------ */
 const PAGES=[['check','Check','pulse'],['test','Test with phone','phone'],['devices','Devices','users'],['activity','Activity','clock'],['folders','Folders','folder'],['safe','Share safely','shield'],['settings','Settings','sliders']];
-$('mark').append(ic('pulse'));
+const LOGO=()=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 48 48');s.setAttribute('aria-hidden','true');s.innerHTML='<rect width="48" height="48" rx="11" fill="#0f3a47"/><path d="M9 17.5a3 3 0 0 1 3-3h8.2l3.3 3.6H36a3 3 0 0 1 3 3V33a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 27h10l3-6 4.5 11 3.5-8 2 3H43" fill="none" stroke="#7fe0b4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';return s};
+$('mark').append(LOGO());
 $('nav').replaceChildren(...PAGES.map(([k,n,i])=>h('a',{'data-p':k,href:'#'+k,title:n,'aria-label':n},ic(i),h('span',{},n))));
 function stopLive(){clearInterval(poll);poll=null;clearInterval(devTimer);devTimer=null}
 function route(){stopLive();const p=(location.hash||'#check').slice(1),pg=PAGES.some(x=>x[0]===p)?p:'check';
@@ -186,23 +342,45 @@ async function fixFlow(f){
  if(!p.automatic)return modal(f.title,h('div',{class:'todo'},f.fixText),[{label:'Got it',primary:1}]);
  modal(p.plan.title,h('div',{},h('p',{style:'margin-top:0'},'This is exactly what will be done:'),h('div',{class:'cmd'},p.plan.commands.join('\n')),p.plan.warning&&h('div',{class:'banner',style:'margin:14px 0 0'},ic('alert'),p.plan.warning)),
   [{label:'Cancel'},{label:'Do it',primary:1,fn:async()=>{try{const r=await api('/api/fix',{id:f.fixId,arg:f.fixArg||''});toast(r.message,'ok');runCheck(DIAG&&DIAG.facts.clientIp)}catch(e){toast(e.message,'bad')}}}])}
+/* ---- the path: five stages a phone's request passes, in order ---- */
+const STAGES=[['net','Network'],['fw','Firewall'],['svc','Sharing service'],['auth','Sign-in'],['dir','Folder']];
+const IDLE={net:'Wi-Fi, address, network type',fw:'Windows firewall and security software',svc:'The file-sharing service',auth:'Accounts, passwords, Guest',dir:'The folders you share'};
+const stageOf=id=>/^(net-|ip-changed|public-|client-subnet|client-silent)/.test(id)?'net':/^(fw-|thirdparty|blocked)/.test(id)?'fw':/^(server|listen)$/.test(id)?'svc':/^(logon-fail|guest|blank-)/.test(id)?'auth':/^(noshares|shares-ok|path-|exposure-)/.test(id)?'dir':'';
+function stageState(fs,d){const st={},rank={FAIL:3,WARN:2,OK:1,INFO:1,none:0},F=(d&&d.facts)||{},priv=F.privileged!==false,read=d&&!(F.errors||[]).length;STAGES.forEach(([k])=>st[k]={sev:'none',items:[]});fs.forEach(f=>{const k=stageOf(f.id);if(!k)return;const o=st[k];o.items.push(f);const sv=f.severity==='INFO'?'OK':f.severity;if(rank[sv]>rank[o.sev])o.sev=sv});
+ // a stage with no finding was looked at and nothing was wrong - unless it needs rights the program does not have
+ if(read)STAGES.forEach(([k])=>{if(st[k].sev==='none'&&(priv||(k!=='fw'&&k!=='auth')))st[k].sev='OK'});return st}
+function stageCap(k,o,d){if(o.sev==='FAIL'||o.sev==='WARN'){const f=o.items.find(x=>x.severity===o.sev);return f?f.title:''}
+ const F=(d&&d.facts)||{};if(o.sev==='none')return F.privileged===false?'Needs full access to check':'Could not be checked';
+ if(k==='net'){const n=(F.networks||[]).find(x=>x.primary)||(F.networks||[])[0];return n&&n.ipv4?'Connected as '+n.ipv4:'Connected'}
+ if(k==='fw')return 'Allows file sharing';if(k==='svc')return 'Running and listening';if(k==='auth')return 'Accounts ready';
+ const c=(F.shares||[]).length;return c?c+' shared folder'+(c>1?'s':''):'Folders found'}
+function jump(id){const e=document.querySelector('[data-fid="'+id.replace(/"/g,'')+'"]');if(!e)return;if(e.tagName==='DETAILS')e.open=true;e.scrollIntoView({block:'center'})}
+function PATH(d,mode){const st=d?stageState(d.findings,d):null;let broken=false;
+ return h('ol',{class:'path','aria-label':'Path from your phone to the shared folder'},STAGES.map(([k,name])=>{const o=st?st[k]:{sev:'none',items:[]},reached=!broken;if(o.sev==='FAIL')broken=true;
+  const cap=mode==='result'?stageCap(k,o,d):IDLE[k],go=mode==='result'&&o.items.length?()=>jump(o.items.find(x=>x.severity===o.sev)?o.items.find(x=>x.severity===o.sev).id:o.items[0].id):null;
+  const li=h('li',{class:'stage st-'+(mode==='result'?o.sev:'none')+(mode==='result'&&reached?' reached':'')+(mode==='result'&&!broken?' lead':'')+(mode==='run'?' run':''),title:cap},h('div',{class:'node'},mode==='result'&&o.sev!=='none'?ic({OK:'check',WARN:'alert',FAIL:'x'}[o.sev]):null),h('b',{},name),h('span',{},cap));
+  if(go){li.setAttribute('tabindex','0');li.setAttribute('role','link');li.setAttribute('data-go','1');li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
+  return li}))}
+function pathNote(d){const st=stageState(d.findings,d);const b=STAGES.find(([k])=>st[k].sev==='FAIL');
+ if(b)return 'A phone\'s request travels left to right and stops at "'+b[1]+'". It never reaches the stages after it (dashed), even though they look fine on their own. Select a stage to see its details.';
+ const w=STAGES.find(([k])=>st[k].sev==='WARN');return w?'Every stage lets the request through, but "'+w[1]+'" deserves a look. Select a stage to see its details.':'Every stage lets the request through. Nothing on this computer stops the phone.'}
 function findingCard(f){const[l,i]=sev[f.severity],more=(f.detail||'').split('\n').slice(1).join('\n').trim();
- return h('details',{class:'item'},h('summary',{},h('div',{class:'bubble b-'+f.severity},ic(i)),h('div',{class:'ti'},f.title,f.detail&&h('small',{},first(f.detail))),chip(l,f.severity),ic('chev','chev')),
+ return h('details',{class:'item','data-fid':f.id},h('summary',{},h('div',{class:'bubble b-'+f.severity},ic(i)),h('div',{class:'ti'},f.title,f.detail&&h('small',{},first(f.detail))),chip(l,f.severity),ic('chev','chev')),
   h('div',{class:'body'},more&&h('div',{class:'pre'},more),f.fixText&&h('div',{class:'todo'},h('b',{},'What to do'),'\n',f.fixText),
    f.fixId&&h('div',{style:'margin-top:12px'},btn(f.fixId==='manual-guide'?'Show me how':'Fix it for me',{kind:'p',size:'sm',icon:f.fixId==='manual-guide'?'eye':'wand',onclick:()=>fixFlow(f)}))))}
 VIEWS.check=()=>{const v=$('view');
- if(checking)return v.replaceChildren(pageTop('Checking...'),h('div',{class:'card empty'},h('div',{class:'spin'}),h('h4',{id:'say'},MSGS[0]),h('div',{},'This can take up to a minute. Nothing is changed.')));
+ if(checking)return v.replaceChildren(pageTop('Checking...'),h('div',{class:'card'},PATH(null,'run'),h('div',{class:'pathnote'},h('b',{id:'say',style:'color:var(--ink);display:block'},MSGS[0]),h('span',{},'This can take up to a minute. Nothing is changed.'))));
  if(!DIAG){const ip=h('input',{id:'cip',placeholder:'e.g. 192.168.1.20',style:'width:200px'}),more=h('div',{style:'display:none;margin-top:14px'},h('label',{class:'f'},'Your phone\'s address (optional)'),ip,h('div',{class:'sub',style:'font-size:13px'},'On the phone: Settings > Wi-Fi > tap your network > IP address.'));
   return v.replaceChildren(pageTop('Check your shared folder'),h('div',{class:'card hero'},h('div',{},h('h2',{},'Can\'t open your shared folder from your phone?'),h('p',{},'One click finds what is blocking it - firewall, security software, wrong address, wrong password - and offers to fix it.'),
-   h('div',{class:'row'},btn('Check my shared folder',{kind:'p lg',id:'go',icon:'play',onclick:()=>runCheck(ip.value.trim())}),h('button',{class:'link',onclick:e=>{more.style.display='block';e.target.remove()}},'Add my phone\'s address')),more),ART()),
+   h('div',{class:'row'},btn('Check my shared folder',{kind:'p lg',id:'go',icon:'play',onclick:()=>runCheck(ip.value.trim())}),h('button',{class:'link',onclick:e=>{more.style.display='block';e.target.remove()}},'Add my phone\'s address')),more),h('div',{class:'heropath'},PATH(null,'idle'),h('p',{class:'pathnote'},'A phone\'s request travels from left to right. SMB Doctor looks at every stage and shows where it stops.'))),
    h('h3',{class:'sec'},'Want to see it live?'),h('div',{class:'card row',style:'justify-content:space-between'},h('div',{},h('b',{style:'color:var(--ink)'},'Test with your phone'),h('div',{class:'sub',style:'margin:2px 0 0'},'Watch live whether your phone\'s connection arrives and what happens to it.')),btn('Start the phone test',{icon:'phone',onclick:()=>{location.hash='#test'}})))}
  const d=DIAG,r=d.root,lv=r.level,fs=d.findings,f0=r.finding,rest=fs.filter(f=>(f.severity==='FAIL'||f.severity==='WARN')&&f!==f0&&!(f0&&f.id===f0.id)),info=fs.filter(f=>f.severity==='INFO'&&!(f0&&f.id===f0.id)),ok=fs.filter(f=>f.severity==='OK');
  const head={FAIL:'Most likely cause',WARN:'Worth a look',OK:'All clear',INFO:''}[lv],icon={FAIL:'x',WARN:'alert',OK:'check',INFO:'info'}[lv];
- const title=f0?f0.title:'Everything on this computer looks right',sub=f0?first(f0.detail):'If a device still can\'t open the folder, run the phone test - it shows whether the connection even arrives.';
+ const title=f0?f0.title:'Everything on this computer looks right',sub=f0?first(f0.detail):'Nothing on this computer blocks the phone. If it still cannot open the folder, the cause is on the phone or the Wi-Fi. The phone test shows whether the request even arrives, and the Folders page shows exactly what to type in My Files.';
  const acts=[],auto=f0&&f0.fixId&&f0.fixId!=='manual-guide';if(f0&&f0.id==='admin')acts.push(btn('Unlock full access',{kind:'p',icon:'unlock',onclick:elevate}));else if(f0&&(f0.fixId||f0.fixText))acts.push(btn(auto?'Fix it for me':'Show me what to do',{kind:'p',icon:auto?'wand':'eye',onclick:()=>fixFlow(f0)}));
- if(lv==='OK')acts.push(btn('Test with my phone',{kind:'p',icon:'phone',onclick:()=>{location.hash='#test'}}));
+ if(lv==='OK')acts.push(btn('Test with my phone',{kind:'p',icon:'phone',onclick:()=>{location.hash='#test'}}),btn('What to type on the phone',{icon:'folder',onclick:()=>{location.hash='#folders'}}));
  acts.push(btn('Check again',{icon:'refresh',onclick:()=>runCheck(d.facts.clientIp)}),btn('Download report',{icon:'down',onclick:()=>{const L=[r.text,''];for(const f of fs)L.push('['+f.severity+'] '+f.title,f.detail||'',f.fixText?'What to do: '+f.fixText:'','');h('a',{href:URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'})),download:'smb-doctor-report.txt'}).click()}}));
- v.replaceChildren(pageTop('Your results',new Date().toLocaleString()),h('div',{class:'card verdict t-'+lv},h('div',{class:'ic'},ic(icon)),h('div',{class:'t'},head&&h('div',{class:'eb'},head),h('h2',{},title),h('p',{},sub),h('div',{class:'row',style:'margin-top:16px'},acts))),
+ v.replaceChildren(pageTop('Your results',new Date().toLocaleString()),h('div',{class:'card'},PATH(d,'result'),h('p',{class:'pathnote'},pathNote(d))),h('div',{class:'card verdict t-'+lv,'data-fid':f0?f0.id:''},h('div',{class:'ic'},ic(icon)),h('div',{class:'t'},head&&h('div',{class:'eb'},head),h('h2',{},title),h('p',{},sub),h('div',{class:'row',style:'margin-top:16px'},acts))),
   rest.length>0&&h('h3',{class:'sec'},'Also worth fixing'),rest.map(findingCard),
   info.length>0&&h('h3',{class:'sec'},'Good to know'),info.map(findingCard),
   ok.length>0&&h('h3',{class:'sec'},'What is working'),ok.length>0&&h('div',{class:'card'},h('div',{class:'good'},ok.map(f=>h('div',{},ic('check'),f.title)))))};
@@ -233,15 +411,17 @@ VIEWS.devices=async(quiet)=>{const v=$('view');if(!quiet)v.replaceChildren(pageT
  if((location.hash||'')!=='#devices')return;
  const K=known(),LIVE=store.get('live',true);
  const cards=c.sessions.map(s=>{const key=devKey(s),k=K[key]||{},name=k.name||s.device||'Unknown device',guest=/GUEST/.test(s.kind||''),mine=!!k.mine,mf=c.files.filter(f=>f.client===s.client),acc=h('div',{class:'acc'},h('div',{},'Loading...'));
-  const det=h('details',{class:'item',style:'border:0;margin:0'},h('summary',{style:'padding:6px 0'},h('span',{class:'link'},'What can '+(/^\(/.test(s.user)?'they':(s.user.split('\\').pop()||'they'))+' reach?'),ic('chev','chev')),h('div',{style:'padding:8px 0 0'},acc,mf.length>0&&h('div',{style:'margin-top:12px'},h('div',{class:'sub',style:'font-size:13px;margin-bottom:6px'},'Files open right now'),mf.map(f=>h('div',{class:'addr',style:'font-family:inherit;font-size:13px'},f.path)))));
+  const det=h('details',{class:'item',style:'border:0;margin:0'},h('summary',{style:'padding:6px 0'},h('span',{class:'link'},'Which folders can '+(/^\(/.test(s.user)?'they':(s.user.split('\\').pop()||'they'))+' open?'),ic('chev','chev')),h('div',{style:'padding:8px 0 0'},acc,mf.length>0&&h('div',{style:'margin-top:12px'},h('div',{class:'sub',style:'font-size:13px;margin-bottom:6px'},'Files open right now'),mf.map(f=>h('div',{class:'addr',style:'font-family:inherit;font-size:13px'},f.path)))));
   det.addEventListener('toggle',async()=>{if(!det.open||det.dataset.l)return;det.dataset.l=1;try{const a=await api('/api/access?user='+encodeURIComponent(s.user));acc.replaceChildren(...(a.rows||[]).map(r=>h('div',{},h('span',{},r.share),h('span',{class:'chip l-'+r.effective},r.effective))),h('div',{class:'sub',style:'font-size:12px;margin-top:4px'},a.note||''))}catch(e){acc.replaceChildren(h('div',{},e.message))}});
-  return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av'},ic(s.kind&&/Phone/.test(s.kind)?'phone':'pc')),h('div',{style:'flex:1;min-width:0'},h('h4',{},name),h('div',{class:'m'},s.client)),guest?chip('No password','WARN'):mine?chip('Mine','OK'):chip('Not marked','INFO')),
-   h('div',{class:'kv'},h('span',{},'Signed in as'),h('span',{},s.user&&s.user[0]!=='('?s.user:'not shown by macOS'),h('span',{},'Connected'),h('span',{},dur(s.connectedSec)),h('span',{},'Open files'),h('span',{},String(s.opens||0))),det,
-   h('div',{class:'row'},btn(mine?'Not mine':'This is mine',{size:'sm',icon:'check',onclick:()=>{K[key]=Object.assign(k,{mine:!mine});store.set('devices',K);VIEWS.devices()}}),
+  return h('div',{class:'card dev'},h('div',{class:'hd'},h('div',{class:'av'},ic(s.kind&&/Phone/.test(s.kind)?'phone':'pc')),h('div',{style:'flex:1;min-width:0'},h('h4',{},name),h('div',{class:'m'},s.client)),guest?chip('Signed in without a password','WARN'):mine?chip('Marked as yours','OK'):chip('Not marked yet','INFO')),
+   h('div',{class:'kv'},h('span',{},'Signed in as'),h('span',{},s.user&&s.user[0]!=='('?s.user:'not shown by macOS'),h('span',{},'Connected for'),h('span',{},dur(s.connectedSec)),h('span',{},'Files open now'),h('span',{},String(s.opens||0))),det,
+   h('div',{class:'row'},btn(mine?'Unmark':'This is mine',{size:'sm',icon:'check',onclick:()=>{K[key]=Object.assign(k,{mine:!mine});store.set('devices',K);VIEWS.devices()}}),
     btn('Rename',{size:'sm',icon:'pencil',onclick:()=>{const i=h('input',{value:k.name||s.device||'',placeholder:'e.g. Mom\'s phone',style:'width:100%'});modal('Name this device',i,[{label:'Cancel'},{label:'Save',primary:1,fn:()=>{K[key]=Object.assign(k,{name:i.value.trim()});store.set('devices',K);VIEWS.devices()}}])}}),
     btn('Disconnect',{size:'sm',kind:'bad',icon:'power',onclick:()=>modal('Disconnect '+name+'?',h('p',{style:'margin:0'},'They can reconnect unless you also change the share permissions or the password.'),[{label:'Cancel'},{label:'Disconnect',primary:1,fn:async()=>{try{await api('/api/disconnect',{id:s.id});toast('Disconnected','ok');VIEWS.devices()}catch(e){toast(e.message,'bad')}}}])})))});
- v.replaceChildren(pageTop('Devices',c.sessions.length?c.sessions.length+' connected right now':'Everyone connected to your shared folders right now.',h('div',{class:'row',style:'gap:10px'},h('span',{class:'sub',style:'margin:0'},'Live'),sw(LIVE,on=>{store.set('live',on);arm()}))),
-  cards.length?h('div',{class:'grid'},cards):h('div',{class:'card'},empty('plug','Nobody is connected right now','When a phone or computer opens your shared folder, it appears here. Turn on "Alert me" in Settings to be told.')));arm()};
+ const nGuest=c.sessions.filter(s=>/GUEST/.test(s.kind||'')).length,nUnm=c.sessions.filter(s=>!(K[devKey(s)]||{}).mine).length,newest=c.sessions.length?Math.min(...c.sessions.map(s=>s.connectedSec||0)):0,
+  strip=h('div',{class:'strip'},h('div',{class:'si ok'},h('i'),h('span',{},h('b',{},String(c.sessions.length)),' connected now')),nGuest>0&&h('div',{class:'si warn'},h('i'),h('span',{},h('b',{},String(nGuest)),' signed in without a password')),nUnm>0?h('div',{class:'si inf'},h('i'),h('span',{},h('b',{},String(nUnm)),' not marked as yours yet')):h('div',{class:'si ok'},h('i'),h('span',{},'All of them are marked as yours')),h('div',{class:'si late'},'Newest connection: '+dur(newest)+' ago'));
+ v.replaceChildren(pageTop('Devices',c.sessions.length?'Who is connected to your shared folders right now.':'Everyone connected to your shared folders right now.',h('div',{class:'row',style:'gap:10px'},h('span',{class:'sub',style:'margin:0'},'Live'),sw(LIVE,on=>{store.set('live',on);arm()}))),
+  cards.length?[strip,h('div',{class:'grid'},cards)]:h('div',{class:'card'},empty('plug','Nobody is connected right now','When a phone or computer opens your shared folder, it appears here. Turn on "Alert me" in Settings to be told.')));arm()};
 function arm(){clearInterval(devTimer);devTimer=null;if(store.get('live',true)&&location.hash==='#devices')devTimer=setInterval(()=>{if(!$('scrim').classList.contains('on')&&!$('view').querySelector('details[open]'))VIEWS.devices(true)},8000)}
 
 /* ------------ 4. Activity ------------ */
@@ -264,30 +444,30 @@ VIEWS.folders=async()=>{const v=$('view');v.replaceChildren(pageTop('Folders','W
    h('div',{class:'sub',style:'margin:0;font-size:13.5px;white-space:pre-line'},(s.perms||[]).join('\n')),risky&&h('div',{class:'todo'},h('b',{},'Heads up\n'),'• '+s.risks.join('\n• ')),
    h('div',{class:'row'},btn('See what is inside',{size:'sm',icon:'eye',onclick:()=>preview(s.name)})))});
  const holder=h('div',{id:'phonecard'},h('div',{class:'card empty'},h('div',{class:'spin'}),h('div',{},'Getting the details for your phone...')));
- v.replaceChildren(pageTop('Folders','What you share, and who can open it.'),S.length>0&&holder,cards.length?h('div',{class:'grid',style:'margin-top:16px'},cards):h('div',{class:'card'},empty('folder','No shared folders','Use "Share safely" to share one.')));
+ v.replaceChildren(pageTop('Folders','What you share, and who can open it.'),S.length>0&&holder,cards.length?h('div',{class:'grid eq',style:'margin-top:16px'},cards):h('div',{class:'card'},empty('folder','No shared folders','Use "Share safely" to share one.')));
  if(S.length>0){try{const c=await api('/api/phonecard');if(location.hash==='#folders')holder.replaceChildren(phoneCard(c,S,W))}catch(e){holder.replaceChildren(h('div',{class:'card'},empty('info','Could not get the phone details',e.message)))}}};
-function field(label,value,note,copyable){return h('div',{class:'addr'},h('span',{},h('b',{},label+':  '),value,note&&h('span',{class:'sub',style:'margin-left:8px;font-size:12.5px'},note)),copyable&&btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy(value)}))}
+function prow(label,value,note,copyable,o={}){return h('div',{class:'prow'+(o.best?' best':'')},h('div',{class:'pl'},label),h('div',{class:'pv'+(o.mono?' mono':'')},value,o.best&&h('span',{class:'tag'},'use this one'),note&&h('small',{},note)),copyable?btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy(value)}):h('span',{}))}
 function phoneCard(c,S,W){
  const best=c.addresses.length?c.addresses[0]:null,ip=best?best.ip:(W.ip||'');
- const rows=[field('Type',c.type,'(pick it in the list at the top of the form)',false)];
- c.addresses.forEach((a,i)=>rows.push(field(i===0?'Address (IP)':'Other address',a.ip,(a.network?'on "'+a.network+'"':'')+(i===0&&c.addresses.length>1?' - use the one on the same Wi-Fi as the phone':''),true)));
- if(!c.addresses.length&&ip)rows.push(field('Address (IP)',ip,'',true));
- rows.push(field('Port',String(c.port),'',true));
- rows.push(c.accounts.length?field('User name',c.accounts[0],c.accounts.length>1?'or: '+c.accounts.slice(1).join(', '):'',true):field('User name','your account name on this computer','',false));
- rows.push(field('Password','the password of that account','(you can switch the password off to sign in anonymously - not recommended)',false));
- rows.push(field('Display name',c.displayName||'My computer','(any name you like)',!!c.displayName));
- return h('div',{class:'card'},h('h3',{style:'margin:0 0 4px;color:var(--ink)'},'Add this computer on your phone'),
-  h('div',{class:'sub',style:'margin:0 0 10px'},'In "My Files" (Samsung), add network storage and fill the form like this:'),
-  rows,
-  c.warnings.length>0&&h('div',{class:'todo'},h('b',{},'This will stop the phone from connecting\n'),'• '+c.warnings.join('\n• ')+'\nOpen the Check page to fix it.'),
-  (c.notes||[]).length>0&&h('div',{class:'sub',style:'font-size:13.5px;margin-top:12px'},h('b',{},'Good to know: '),(c.notes||[]).join(' ')),
+ const rows=[prow('Type',c.type,'Pick it in the list at the top of the form.',false)];
+ c.addresses.forEach((a,i)=>rows.push(prow(i===0?'Address':'Other address',a.ip,(a.network?'On the network "'+a.network+'".':'')+(i===0&&c.addresses.length>1?' Use the one on the same Wi-Fi as the phone.':''),true,{mono:1,best:i===0&&c.addresses.length>1})));
+ if(!c.addresses.length&&ip)rows.push(prow('Address',ip,'',true,{mono:1}));
+ rows.push(prow('Port',String(c.port),'',true,{mono:1}));
+ rows.push(c.accounts.length?prow('User name',c.accounts[0],c.accounts.length>1?'Or: '+c.accounts.slice(1).join(', ')+'.':'',true):prow('User name','Your account name on this computer','',false));
+ rows.push(prow('Password','The password of that account','You can switch the password off to sign in anonymously. That is not recommended.',false));
+ rows.push(prow('Display name',c.displayName||'My computer','Any name you like.',!!c.displayName));
+ return h('div',{class:'card'},h('h3',{style:'margin:0 0 4px;color:var(--ink);font-size:22px;letter-spacing:-.01em'},'Add this computer on your phone'),
+  h('div',{class:'sub',style:'margin:0'},'On a Samsung phone open My Files and add network storage. Fill the form exactly like this.'),
+  c.warnings.length>0&&h('div',{class:'pstop',style:'margin-top:16px'},h('b',{},'This will stop the phone from connecting'),c.warnings.map(w=>h('div',{},w)),h('div',{style:'margin-top:6px'},'Open the Check page to fix it.')),
+  h('div',{class:'pform'},h('div',{class:'ph'},ic('phone'),'My Files > Add network storage > SMB'),rows),
+  (c.notes||[]).length>0&&h('div',{class:'pgood'},h('b',{style:'color:var(--ink)'},'Good to know: '),(c.notes||[]).join(' ')),
   c.guestOn&&h('div',{class:'todo'},h('b',{},'The Guest account is on\n'),'Anyone on your network could open a folder that is shared with everyone. Signing in anonymously is not recommended.'),
-  c.shares.length>0&&h('div',{class:'sub',style:'font-size:13px;margin-top:12px'},'After it connects, the phone lists these folders: '+c.shares.join(', ')+'.'),
-  h('details',{style:'margin-top:12px'},h('summary',{class:'link',style:'cursor:pointer'},'Other apps and computers'),
+  c.shares.length>0&&h('div',{class:'pgood'},'After it connects, the phone lists these folders: '+c.shares.join(', ')+'.'),
+  h('details',{style:'margin-top:14px'},h('summary',{class:'link',style:'cursor:pointer'},'Other apps and computers'),
    h('div',{class:'sub',style:'margin:8px 0'},'iPhone "Files", VLC and many other apps use an address like the first line. On a Windows computer type the second form into File Explorer.'),
    S.map(s=>h('div',{class:'addr'},h('span',{},'smb://'+ip+'/'+encodeURIComponent(s.name)),btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy('smb://'+ip+'/'+encodeURIComponent(s.name))}))),
    S.map(s=>h('div',{class:'addr'},h('span',{},'\\\\'+ip+'\\'+s.name),btn('Copy',{size:'sm',icon:'copy',onclick:()=>copy('\\\\'+ip+'\\'+s.name)})))),
-  h('div',{class:'sub',style:'font-size:13px;margin-top:12px'},'If this computer\'s address ever changes, the phone must be updated - the Check page warns you.'))}
+  h('div',{class:'pgood'},'If this computer\'s address ever changes, the phone must be updated. The Check page warns you.'))}
 async function preview(n){try{const p=await api('/api/preview?share='+encodeURIComponent(n));modal(n,h('div',{},h('div',{class:'sub',style:'margin:0 0 10px'},'This is what a person with access sees at the top level of '+p.path),h('div',{class:'cmd'},(p.entries||[]).map(e=>(e.dir?'📁 ':'📄 ')+e.name).join('\n')||'(empty)')),[{label:'Close',primary:1}])}catch(e){toast(e.message,'bad')}}
 
 /* ------------ 6. Share safely ------------ */

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMB Doctor - find out why your phone cannot open the shared folder</title>
+<meta name="description" content="SMB Doctor checks your computer in one click, shows the stage where the connection from your phone breaks, and fixes it. Free, open source, Windows, macOS and Linux.">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<meta property="og:title" content="SMB Doctor">
+<meta property="og:description" content="Your phone cannot open the shared folder? Find out why in one click.">
+<meta property="og:image" content="screenshots/hero.png">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";src:url(assets/fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(assets/fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--paper:#f2f5f4;--sheet:#fff;--ink:#13242b;--tx:#22343a;--mut:#4d5f66;--line:#d5dfdd;--line2:#bccac7;--brand:#0f3a47;--brandh:#0a2c36;--brandb:#e4eef0;--ok:#1f7a4d;--okb:#eaf5ee;--bad:#b42318;--badb:#fcedeb;--warn:#c98200;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:18px/1.6 "Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tx);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--brand);text-underline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+header{background:var(--sheet);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink);font-weight:700;font-size:19px}
+.brand img{width:38px;height:38px}
+header nav{display:flex;gap:22px;margin-left:auto;font-size:16px}
+header nav a{color:var(--mut);text-decoration:none}
+header nav a:hover{color:var(--ink);text-decoration:underline}
+h1{font-size:54px;line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;color:var(--ink);max-width:18ch}
+h2{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;color:var(--ink)}
+.lead{font-size:21px;color:var(--mut);max-width:42ch;margin:0 0 28px}
+.hero{padding-top:64px;padding-bottom:28px}
+.btn{display:inline-flex;align-items:center;gap:10px;font:inherit;font-weight:700;font-size:18px;padding:14px 26px;border-radius:9px;text-decoration:none;border:1px solid var(--line2);color:var(--ink);background:var(--sheet)}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.p:hover{background:var(--brandh)}
+.btn:not(.p):hover{border-color:var(--brand);background:var(--brandb)}
+.cta{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.fine{color:var(--mut);font-size:15px;margin:14px 0 0}
+/* the path: the one picture this tool is about */
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:30px 30px 24px;margin-top:44px}
+.path{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:0;padding:0}
+.stage{position:relative;text-align:center;padding:0 8px}
+.stage::before{content:"";position:absolute;top:13px;left:-50%;width:100%;border-top:3px dashed var(--line2)}
+.stage:first-child::before{display:none}
+.stage.reached::before{border-top:3px solid var(--brand)}
+.node{position:relative;z-index:1;width:28px;height:28px;margin:0 auto;border-radius:50%;display:grid;place-items:center;border:3px solid var(--ok);background:var(--ok);color:#fff}
+.node svg{width:15px;height:15px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.stage.bad .node{background:var(--bad);border-color:var(--bad);box-shadow:0 0 0 6px var(--badb)}
+.stage b{display:block;margin-top:12px;color:var(--ink);line-height:1.25;font-size:17px}
+.stage span{display:block;margin:3px auto 0;max-width:20ch;color:var(--mut);font-size:15px;line-height:1.35}
+.stage.bad span{color:var(--bad)}
+.panel p{margin:22px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:16px}
+section{padding:72px 0 0}
+.two{display:grid;grid-template-columns:1fr 1.25fr;gap:48px;align-items:center}
+ol.steps{list-style:none;margin:22px 0 0;padding:0;counter-reset:n}
+ol.steps li{counter-increment:n;position:relative;padding:0 0 22px 52px}
+ol.steps li::before{content:counter(n);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--brandb);color:var(--brand);font-weight:700;display:grid;place-items:center}
+ol.steps b{display:block;color:var(--ink)}
+.shot{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top left;border:1px solid var(--line);border-radius:12px;background:var(--sheet)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px}
+.shots figure{margin:0}
+.shots figcaption{margin-top:12px;color:var(--mut);font-size:16px}
+.shots figcaption b{color:var(--ink)}
+ul.facts{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:14px}
+ul.facts li{padding-left:30px;position:relative}
+ul.facts li::before{content:"";position:absolute;left:2px;top:8px;width:14px;height:8px;border-left:3px solid var(--ok);border-bottom:3px solid var(--ok);transform:rotate(-45deg)}
+table{width:100%;border-collapse:collapse;background:var(--sheet);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:22px}
+th,td{text-align:left;padding:16px 20px;border-bottom:1px solid var(--line);vertical-align:top;font-size:17px}
+th{background:var(--brandb);color:var(--brand);font-size:15px}
+tr:last-child td{border-bottom:0}
+td code{font-family:var(--mono);font-size:15px;background:var(--paper);padding:2px 6px;border-radius:5px}
+footer{margin-top:84px;border-top:1px solid var(--line);background:var(--sheet)}
+footer .wrap{padding:26px 28px;display:flex;gap:24px;flex-wrap:wrap;color:var(--mut);font-size:15px}
+footer a{color:var(--mut)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+@media(max-width:860px){h1{font-size:40px}.two{grid-template-columns:1fr}.shots{grid-template-columns:1fr}header nav{display:none}.hero{padding-top:40px}}
+@media(max-width:680px){.panel{padding:22px 18px}.path{grid-template-columns:1fr}
+.stage{display:grid;grid-template-columns:34px 1fr;column-gap:12px;text-align:left;padding:0 0 18px}
+.stage::before{top:30px;left:14px;width:0;height:calc(100% - 28px);border-top:0;border-left:3px dashed var(--line2)}
+.stage.reached::before{border-left:3px dashed var(--line2)}.stage.lead::before{border-left:3px solid var(--brand)}
+.stage:first-child::before{display:block}.stage:last-child::before{display:none}.stage:last-child{padding-bottom:0}
+.node{margin:0}.stage b,.stage span{grid-column:2;margin-left:0;max-width:none}.stage b{margin-top:2px}}
+@media(max-width:680px){table,thead,tbody,tr,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:12px 0}tr:last-child{border-bottom:0}td{border:0;padding:4px 16px}td code{word-break:break-all}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <a class="brand" href="#"><img src="assets/logo.svg" alt="">SMB Doctor</a>
+ <nav><a href="#how">How it works</a><a href="#private">Privacy</a><a href="#download">Download</a><a class="gh" href="#">Source code</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+ <h1>Your phone can't open the shared folder?</h1>
+ <p class="lead">SMB Doctor checks your computer in one click, shows where the connection breaks, and fixes it.</p>
+ <div class="cta">
+  <a class="btn p rel" href="#download">Download SMB Doctor</a>
+  <a class="btn" href="#how">See how it works</a>
+ </div>
+ <p class="fine">Free. Nothing to install. Windows, macOS and Linux. The source code is open.</p>
+
+ <div class="panel" aria-label="Example result">
+  <ol class="path">
+   <li class="stage reached lead"><div class="node"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>Network</b><span>Connected as 192.168.1.5</span></li>
+   <li class="stage reached bad"><div class="node"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div><b>Firewall</b><span>The security software blocks file sharing</span></li>
+   <li class="stage"><div class="node"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>Sharing service</b><span>Running and listening</span></li>
+   <li class="stage"><div class="node"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>Sign-in</b><span>Accounts ready</span></li>
+   <li class="stage"><div class="node"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>Folder</b><span>3 shared folders</span></li>
+  </ol>
+  <p>A phone's request travels from left to right and stops at the first stage that fails. The dashed line shows what it never reaches. This is an example of what SMB Doctor shows you.</p>
+ </div>
+</div>
+
+<section id="how"><div class="wrap two">
+ <div>
+  <h2>One button. One answer in plain words.</h2>
+  <p>File sharing breaks for boring reasons: a firewall, an antivirus that quietly blocks it, a computer that got a new address, a wrong password, a network that Windows treats as public.</p>
+  <ol class="steps">
+   <li><b>Press "Check my shared folder"</b>It looks at the network, the firewall, the sharing service, the accounts and the folders.</li>
+   <li><b>Read the most likely cause</b>No jargon. If a button can fix it, it shows exactly what it will do first.</li>
+   <li><b>Try your phone</b>The phone test watches live whether the connection even arrives, and tells you what happened to it.</li>
+  </ol>
+ </div>
+ <img class="shot" src="screenshots/2-results.png" alt="Check results: the connection stops at the firewall, with the security software named as the cause">
+</div></section>
+
+<section><div class="wrap">
+ <h2>It also tells you what to type on the phone, and who is connected.</h2>
+ <div class="shots">
+  <figure><img class="shot" src="screenshots/7-folders.png" alt="The phone form, filled in field by field"><figcaption><b>The phone form, ready to copy.</b> Address, port and user name in the same order as the form on a Samsung phone.</figcaption></figure>
+  <figure><img class="shot" src="screenshots/5-devices.png" alt="Devices that are connected now"><figcaption><b>Who is connected right now.</b> Which folders they can open, what files they have open, and who signed in without a password.</figcaption></figure>
+ </div>
+</div></section>
+
+<section id="private"><div class="wrap two">
+ <div>
+  <h2>It runs on your computer and nowhere else.</h2>
+  <ul class="facts">
+   <li>The page only answers your own computer. It is not reachable from the network.</li>
+   <li>No account, no tracking, nothing is sent anywhere.</li>
+   <li>Every change is shown to you before it is made, and it asks for your permission.</li>
+   <li>The program is not code-signed yet, so Windows may show a blue warning. Choose "More info", then "Run anyway". You can read every line of the source, or build it yourself.</li>
+  </ul>
+ </div>
+ <img class="shot" src="screenshots/11-all-clear.png" alt="All clear: every stage lets the request through">
+</div></section>
+
+<section id="download"><div class="wrap">
+ <h2>Download</h2>
+ <p>Choose the file for your system on the <a class="rel" href="#">Releases page</a>. Then:</p>
+ <table>
+  <thead><tr><th>System</th><th>File</th><th>What to do</th></tr></thead>
+  <tbody>
+   <tr><td><b>Windows 10 and 11</b></td><td><code>SMB-Doctor-…-windows-amd64.zip</code><br><small>ARM: <code>…-windows-arm64.zip</code></small></td><td>Unzip, double-click <b>SMB-Doctor.exe</b>, press <b>Yes</b> on the Windows prompt.</td></tr>
+   <tr><td><b>macOS</b></td><td><code>…-macos-apple-silicon.zip</code><br><small>Intel: <code>…-macos-intel.zip</code></small></td><td>Unzip, open <b>Start SMB Doctor.command</b> (first time: right-click, Open), type your Mac password.</td></tr>
+   <tr><td><b>Linux, Raspberry Pi</b></td><td><code>…-linux-amd64.tar.gz</code><br><small>ARM: <code>…-linux-arm64.tar.gz</code></small></td><td>Extract, run <b>./start.sh</b>, enter your password.</td></tr>
+  </tbody>
+ </table>
+ <p class="fine">Your browser opens by itself. Each release has a <code>SHA256SUMS.txt</code> so you can check the files.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>SMB Doctor is free software.</span><a class="gh" href="#">Source code and license</a><a class="rel" href="#">Releases</a></div></footer>
+
+<script>
+/* On GitHub Pages the address is https://OWNER.github.io/REPO/ - so the links to the repository can be worked out. */
+(function(){var h=location.hostname,m=h.match(/^([^.]+)\.github\.io$/),p=location.pathname.split('/').filter(Boolean)[0];
+if(!m||!p)return;var repo='https://github.com/'+m[1]+'/'+p;
+document.querySelectorAll('a.gh').forEach(function(a){a.href=repo});
+document.querySelectorAll('a.rel').forEach(function(a){if(a.getAttribute('href')==='#'||a.classList.contains('p'))a.href=repo+'/releases/latest'});
+document.querySelector('.btn.p.rel').href='#download';})();
+</script>
+</body>
+</html>

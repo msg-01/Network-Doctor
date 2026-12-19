@@ -5,7 +5,7 @@
 **Can't open your shared folder from your phone or another computer?**
 SMB Doctor finds out *why* — and fixes it. Free, no install, Windows · macOS · Linux.
 
-![Check results](docs/screenshots/2-results.png)
+![Your phone can't open the shared folder? One click shows where the connection breaks.](docs/screenshots/hero.png)
 
 </div>
 
@@ -38,7 +38,7 @@ Want it to open whenever you start your computer? **Settings → Open SMB Doctor
 
 | | |
 |---|---|
-| **Check** — one click, one answer, one fix button | ![](docs/screenshots/1-check.png) |
+| **Check** — one click shows the stage where the connection breaks (network, firewall, sharing service, sign-in, folder), then one answer and one fix button | ![](docs/screenshots/2-results.png) |
 | **Test with phone** — watch live whether your phone's connection arrives, and what happens to it | ![](docs/screenshots/4-phone-test-answer.png) |
 | **Devices** — who is connected now, what they can reach, files they have open; name devices, mark yours, disconnect | ![](docs/screenshots/5-devices.png) |
 | **Activity** — who signed in or was refused, and why | ![](docs/screenshots/6-activity.png) |
