@@ -13,10 +13,10 @@ import (
 )
 
 // Runs against a REAL Samba server on this machine (root, smbd running, share "docs" for alice).
-// Enable with: SMBDOCTOR_INTEGRATION=1 go test ./internal/platform -run Integration -v
+// Enable with: NETWORKDOCTOR_INTEGRATION=1 go test ./internal/platform -run Integration -v
 func integration(t *testing.T) {
-	if os.Getenv("SMBDOCTOR_INTEGRATION") != "1" {
-		t.Skip("set SMBDOCTOR_INTEGRATION=1 to run against a real Samba server")
+	if os.Getenv("NETWORKDOCTOR_INTEGRATION") != "1" {
+		t.Skip("set NETWORKDOCTOR_INTEGRATION=1 to run against a real Samba server")
 	}
 }
 

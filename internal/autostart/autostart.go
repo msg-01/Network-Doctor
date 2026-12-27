@@ -1,4 +1,4 @@
-// Package autostart makes SMB Doctor open when the person signs in, using each system's own mechanism:
+// Package autostart makes Network Doctor open when the person signs in, using each system's own mechanism:
 // a scheduled task (Windows, elevated, so no prompt every time), a LaunchAgent (macOS), an autostart entry (Linux).
 package autostart
 
@@ -10,10 +10,70 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/osx"
 )
 
-const task = "SMB Doctor"
+const task = "Network Doctor"
+
+// oldTask is the name of the Windows task made by versions up to 3.1.0, when the program had another name.
+const oldTask = "SMB Doctor"
+
+// oldPaths are where those versions put the sign-in entry and its copy of the program. On macOS the copy lives in the
+// settings folder, which may already have been moved, so both places are listed.
+func oldPaths() (copies []string, entry string) {
+	home, _, _ := realHome()
+	switch runtime.GOOS {
+	case "darwin":
+		s := filepath.Join(home, "Library", "Application Support")
+		return []string{filepath.Join(s, "SMBDoctor", "smbdoctor"), filepath.Join(s, "NetworkDoctor", "smbdoctor")}, filepath.Join(home, "Library", "LaunchAgents", "com.smbdoctor.plist")
+	case "windows":
+		return []string{filepath.Join(os.Getenv("ProgramData"), "SMBDoctor", "smbdoctor.exe")}, ""
+	}
+	return []string{filepath.Join(home, ".local", "share", "SMBDoctor", "smbdoctor")}, filepath.Join(home, ".config", "autostart", "smbdoctor.desktop")
+}
+
+func oldEnabled() bool {
+	if runtime.GOOS == "windows" {
+		c := exec.Command("schtasks", "/Query", "/TN", oldTask)
+		osx.Hide(c)
+		return c.Run() == nil
+	}
+	_, entry := oldPaths()
+	_, err := os.Stat(entry)
+	return err == nil
+}
+
+// removeOld deletes the sign-in entry and copy made under the old name.
+func removeOld() {
+	copies, entry := oldPaths()
+	if runtime.GOOS == "windows" {
+		c := exec.Command("schtasks", "/Delete", "/F", "/TN", oldTask)
+		osx.Hide(c)
+		if c.Run() != nil && oldEnabled() {
+			return // not allowed right now: keep the copy the old task still needs
+		}
+	} else if err := os.Remove(entry); err != nil && !os.IsNotExist(err) {
+		return
+	}
+	for _, p := range copies {
+		if os.Remove(p) == nil {
+			_ = os.Remove(filepath.Dir(p)) // only succeeds when the folder is now empty
+		}
+	}
+}
+
+// Migrate replaces a sign-in entry made under the old name with one under the new name. It does nothing when there is
+// none. On Windows it needs full access; without it the old entry stays and the next full-access start tries again.
+func Migrate() (bool, error) {
+	if !oldEnabled() {
+		return false, nil
+	}
+	if err := Enable(); err != nil {
+		return false, err
+	}
+	removeOld()
+	return true, nil
+}
 
 // realHome is the home of the person at the computer, also when this copy runs as root (sudo, pkexec, osascript).
 func realHome() (home string, uid, gid int) { return osx.RealUser() }
@@ -53,7 +113,7 @@ func plist(dest string) string {
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>Label</key><string>com.smbdoctor</string>
+<key>Label</key><string>com.networkdoctor</string>
 <key>ProgramArguments</key><array><string>` + dest + `</string><string>-autostart</string></array>
 <key>RunAtLoad</key><true/>
 </dict></plist>
@@ -61,21 +121,26 @@ func plist(dest string) string {
 }
 
 func desktopEntry(dest string) string {
-	return "[Desktop Entry]\nType=Application\nName=SMB Doctor\nComment=Shared folder helper\nExec=\"" + dest + "\" -autostart\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+	return "[Desktop Entry]\nType=Application\nName=Network Doctor\nComment=Shared folder helper\nExec=\"" + dest + "\" -autostart\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
 }
 
 func paths() (dest, entry string, uid, gid int) {
 	home, uid, gid := realHome()
 	switch runtime.GOOS {
 	case "darwin":
-		return filepath.Join(home, "Library", "Application Support", "SMBDoctor", "smbdoctor"), filepath.Join(home, "Library", "LaunchAgents", "com.smbdoctor.plist"), uid, gid
+		return filepath.Join(home, "Library", "Application Support", "NetworkDoctor", "networkdoctor"), filepath.Join(home, "Library", "LaunchAgents", "com.networkdoctor.plist"), uid, gid
 	case "windows":
-		return filepath.Join(os.Getenv("ProgramData"), "SMBDoctor", "smbdoctor.exe"), "", uid, gid
+		return filepath.Join(os.Getenv("ProgramData"), "NetworkDoctor", "networkdoctor.exe"), "", uid, gid
 	}
-	return filepath.Join(home, ".local", "share", "SMBDoctor", "smbdoctor"), filepath.Join(home, ".config", "autostart", "smbdoctor.desktop"), uid, gid
+	return filepath.Join(home, ".local", "share", "NetworkDoctor", "networkdoctor"), filepath.Join(home, ".config", "autostart", "networkdoctor.desktop"), uid, gid
 }
 
+// Enabled reports whether the program opens at sign-in (also through an entry made under the old name).
 func Enabled() bool {
+	return currentEnabled() || oldEnabled()
+}
+
+func currentEnabled() bool {
 	dest, entry, _, _ := paths()
 	if runtime.GOOS == "windows" {
 		c := exec.Command("schtasks", "/Query", "/TN", task)
@@ -92,7 +157,7 @@ func Enabled() bool {
 // installed when the switch was turned on, however often you update. It does nothing when sign-in start is off,
 // when this IS the stored copy, or when the copies are already identical. Returns true when it replaced the copy.
 func Refresh() (bool, error) {
-	if !Enabled() {
+	if !currentEnabled() {
 		return false, nil
 	}
 	dest, _, uid, gid := paths()
@@ -120,7 +185,7 @@ func Refresh() (bool, error) {
 
 func Enable() error {
 	dest, entry, uid, gid := paths()
-	existed := Enabled()
+	existed := currentEnabled()
 	if err := copySelf(dest, uid, gid); err != nil {
 		return fmt.Errorf("could not copy the program to %s: %w", dest, err)
 	}
@@ -142,11 +207,14 @@ func Enable() error {
 }
 
 func Disable() error {
+	if oldEnabled() {
+		removeOld()
+	}
 	dest, entry, _, _ := paths()
 	if runtime.GOOS == "windows" {
 		c := exec.Command("schtasks", "/Delete", "/F", "/TN", task)
 		osx.Hide(c)
-		if out, err := c.CombinedOutput(); err != nil && Enabled() {
+		if out, err := c.CombinedOutput(); err != nil && currentEnabled() {
 			return fmt.Errorf("could not remove the sign-in task: %v %s", err, out)
 		}
 		_ = os.Remove(dest)

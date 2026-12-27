@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/osx"
 )
 
 // Runner runs external commands. Real in production, a fake in the tests.
@@ -108,6 +108,23 @@ func localNetworks(gateways map[string]string) []model.Network {
 	return out
 }
 
+// oldStateName is the settings folder used before the program was renamed (version 3.1.0 and earlier).
+const oldStateName = "SMBDoctor"
+
+// moveOldStateDir returns the settings folder, moving the old one there the first time, so device names, marks,
+// the saved address and any unfinished phone test survive the rename. If it cannot be moved it keeps being used.
+func moveOldStateDir(base string) string {
+	d, old := filepath.Join(base, "NetworkDoctor"), filepath.Join(base, oldStateName)
+	if _, err := os.Stat(d); os.IsNotExist(err) {
+		if st, err := os.Stat(old); err == nil && st.IsDir() {
+			if os.Rename(old, d) != nil {
+				return old
+			}
+		}
+	}
+	return d
+}
+
 // StateDir is where the tool keeps its small files (log, last network).
 func StateDir() string { return stateDir() }
 
@@ -123,7 +140,7 @@ func stateDir() string {
 	if err != nil || base == "" {
 		base = os.TempDir()
 	}
-	d := filepath.Join(base, "SMBDoctor")
+	d := moveOldStateDir(base)
 	_ = os.MkdirAll(d, 0o755)
 	if uid >= 0 {
 		_ = os.Chown(d, uid, gid)

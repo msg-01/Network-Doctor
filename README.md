@@ -1,24 +1,26 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" width="72" alt="SMB Doctor logo">
+<img src="docs/assets/logo.svg" width="72" alt="Network Doctor logo">
 
-# SMB Doctor
+# Network Doctor
 
 **Your phone can't open the shared folder? Find out why in one click.**
 
-SMB Doctor checks your computer, shows the stage where the connection from your phone breaks, and fixes it.
+Network Doctor checks your computer, shows the stage where the connection from your phone breaks, and fixes it.
 Free and open source. Windows · macOS · Linux. Nothing to install.
 
-[![CI](https://github.com/YOUR-USER/YOUR-REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USER/YOUR-REPO/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/YOUR-USER/YOUR-REPO?display_name=tag&sort=semver)](https://github.com/YOUR-USER/YOUR-REPO/releases/latest)
+<sub>Called <b>SMB Doctor</b> up to version 3.1.0. Your settings carry over.</sub>
+
+[![CI](https://github.com/msg-01/Network-Doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/msg-01/Network-Doctor/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/msg-01/Network-Doctor?display_name=tag&sort=semver)](https://github.com/msg-01/Network-Doctor/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f3a47.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0f3a47)
 ![Go](https://img.shields.io/badge/built%20with-Go%201.22-0f3a47)
 
-[**Download**](https://github.com/YOUR-USER/YOUR-REPO/releases/latest) ·
-[Website](https://YOUR-USER.github.io/YOUR-REPO/) ·
+[**Download**](https://github.com/msg-01/Network-Doctor/releases/latest) ·
+[Website](https://msg-01.github.io/Network-Doctor/) ·
 [Changelog](CHANGELOG.md) ·
-[Report a problem](https://github.com/YOUR-USER/YOUR-REPO/issues/new/choose)
+[Report a problem](https://github.com/msg-01/Network-Doctor/issues/new/choose)
 
 ![Your phone can't open the shared folder? One click shows where the connection breaks.](docs/screenshots/hero.png)
 
@@ -33,20 +35,20 @@ File sharing breaks for boring reasons: a firewall, an antivirus that quietly bl
 address, a wrong password, a network that Windows decided is "Public". Finding the one that applies means reading
 firewall rules, event logs and network settings.
 
-SMB Doctor does that for you. It looks at every stage a phone's request has to pass - **network, firewall, sharing
+Network Doctor does that for you. It looks at every stage a phone's request has to pass - **network, firewall, sharing
 service, sign-in, folder** - marks the stage where it stops, explains the **most likely cause in plain words**, and offers a
 button that fixes it, after showing you exactly what it will do. It also shows **who is connected right now, what they can
 reach, and who tried to get in**, and gives you the exact values to type on your phone.
 
 ## Download and start
 
-Get the file for your system from the **[latest release](https://github.com/YOUR-USER/YOUR-REPO/releases/latest)**
+Get the file for your system from the **[latest release](https://github.com/msg-01/Network-Doctor/releases/latest)**
 (each release lists every file and a `SHA256SUMS.txt` to verify them).
 
 | System | File | What to do |
 |---|---|---|
-| **Windows 10 / 11** | `SMB-Doctor-<version>-windows-amd64.zip` (ARM: `windows-arm64`) | Unzip, double-click **`SMB-Doctor.exe`**, click **Yes** on the Windows prompt. |
-| **macOS** | `…-macos-apple-silicon.zip` (Intel: `macos-intel`) | Unzip, double-click **`Start SMB Doctor.command`** (first time: right-click, Open), type your Mac password. |
+| **Windows 10 / 11** | `Network-Doctor-<version>-windows-amd64.zip` (ARM: `windows-arm64`) | Unzip, double-click **`Network-Doctor.exe`**, click **Yes** on the Windows prompt. |
+| **macOS** | `…-macos-apple-silicon.zip` (Intel: `macos-intel`) | Unzip, double-click **`Start Network Doctor.command`** (first time: right-click, Open), type your Mac password. |
 | **Linux, Raspberry Pi** | `…-linux-amd64.tar.gz` (ARM: `linux-arm64`) | Extract, run **`./start.sh`**, enter your password. |
 
 Your browser opens by itself. Press **Check my shared folder**.
@@ -54,7 +56,7 @@ Your browser opens by itself. Press **Check my shared folder**.
 > **"Windows protected your PC"?** The program is not code-signed yet, so Windows shows a blue box. Click **More info**,
 > then **Run anyway**. You can read every line of the source here, check the SHA-256 sum, or build it yourself.
 
-To have it ready whenever you start your computer: **Settings → Open SMB Doctor when I sign in.**
+To have it ready whenever you start your computer: **Settings → Open Network Doctor when I sign in.**
 
 ## How to use it
 
@@ -110,7 +112,7 @@ Security problems: see [SECURITY.md](SECURITY.md).
 
 ## Supported systems and status
 
-SMB Doctor runs on the computer that **shares** the folder. The phone or other computer is the device it helps.
+Network Doctor runs on the computer that **shares** the folder. The phone or other computer is the device it helps.
 
 | | Windows 10 / 11 | Linux (Samba) | macOS |
 |---|---|---|---|
@@ -128,19 +130,19 @@ SMB Doctor runs on the computer that **shares** the folder. The phone or other c
   audit-setting round trip), and its logic has unit and fake-`auditpol` tests. The complete click-through on Windows is still being verified.
 - **macOS:** compiles and passes fixture tests; not yet run on a real Mac.
 
-If something misbehaves, please [open an issue](https://github.com/YOUR-USER/YOUR-REPO/issues/new/choose) and paste the
+If something misbehaves, please [open an issue](https://github.com/msg-01/Network-Doctor/issues/new/choose) and paste the
 report (Check page → *Download report*). It is the most helpful thing you can do.
 
 ## Frequently asked questions
 
-**The browser did not open.** Start SMB Doctor again - if it is already running it just opens its page. Or open
-`last-address.txt` in the settings folder (Windows: `%AppData%\SMBDoctor`) and paste the address into your browser. Device names
+**The browser did not open.** Start Network Doctor again - if it is already running it just opens its page. Or open
+`last-address.txt` in the settings folder (Windows: `%AppData%\NetworkDoctor`) and paste the address into your browser. Device names
 and marks are kept in `prefs.json` in the same folder.
 
 **It says "Limited mode".** It was started without administrator rights, so it cannot see connected devices or the sign-in
 history. Press **Unlock full access**; your system asks for permission.
 
-**My antivirus blocks SMB Doctor.** It is unsigned and reads network settings, which security programs are wary of. Allow it, or build it from source.
+**My antivirus blocks Network Doctor.** It is unsigned and reads network settings, which security programs are wary of. Allow it, or build it from source.
 
 **Can I run it on a phone?** No. It runs on the computer that shares the folder. Your phone is the device it helps.
 
@@ -155,7 +157,7 @@ phone or the router; the list under the answer says what to check (mobile data, 
 Needs [Go](https://go.dev) 1.22 or newer. Nothing else - there are no packages to install.
 
 ```bash
-go run ./cmd/smbdoctor        # run it
+go run ./cmd/networkdoctor        # run it
 go test ./...                 # tests (the ones that need PowerShell or Samba skip themselves)
 go vet ./...                  # also with GOOS=windows and GOOS=darwin
 bash scripts/build.sh 3.1.0   # all downloads into dist/ (Windows, macOS, Linux; x64 and ARM)

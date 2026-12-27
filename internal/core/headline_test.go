@@ -3,7 +3,7 @@ package core
 import (
 	"testing"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // Regression tests for the v3.0.1 audit (see docs/AUDIT-v3.0.0.md). They fail on v3.0.0.

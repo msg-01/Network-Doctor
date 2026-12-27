@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMB Doctor</title>
+<title>Network Doctor</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <style>@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
@@ -265,7 +265,7 @@ h1{font-size:27px}
 <body>
 <div class="app">
  <aside>
-  <div class="logo"><div class="mark" id="mark"></div><div><b>SMB Doctor</b><small>Shared folder helper</small></div></div>
+  <div class="logo"><div class="mark" id="mark"></div><div><b>Network Doctor</b><small>Shared folder helper</small></div></div>
   <nav id="nav"></nav><div class="sp"></div>
   <div class="me" id="me"><b>This computer</b>loading...</div>
  </aside>
@@ -307,8 +307,8 @@ function ic(n,c){const s=document.createElementNS(NS,'svg');s.setAttribute('view
 const MACOF={};const devKey=s=>{if(s.mac)MACOF[s.client]=s.mac;return s.mac||MACOF[s.client]||s.client};
 function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}
  for(const k of kids.flat(9)){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
-async function api(p,b){const r=await fetch(p,{method:b!==undefined?'POST':'GET',headers:{'X-Token':T,'Content-Type':'application/json'},body:b!==undefined?JSON.stringify(b):undefined}).catch(()=>{throw new Error('SMB Doctor is not running any more - start it again.')});
- const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(r.status===403?'This page belongs to an earlier run - open the address SMB Doctor shows now.':(j.error||r.statusText));e.needs=!!j.needsFullAccess;throw e}return j}
+async function api(p,b){const r=await fetch(p,{method:b!==undefined?'POST':'GET',headers:{'X-Token':T,'Content-Type':'application/json'},body:b!==undefined?JSON.stringify(b):undefined}).catch(()=>{throw new Error('Network Doctor is not running any more - start it again.')});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(r.status===403?'This page belongs to an earlier run - open the address Network Doctor shows now.':(j.error||r.statusText));e.needs=!!j.needsFullAccess;throw e}return j}
 let PREFS={};
 const store={get(k,d){const v=PREFS[k];return v===undefined?d:v},set(k,v){PREFS[k]=v;api('/api/prefs',PREFS).catch(()=>{})}};
 const btn=(label,o={})=>h('button',{class:('btn '+(o.kind||'')+' '+(o.size||'')).trim(),disabled:o.disabled,id:o.id,onclick:o.onclick},o.icon&&ic(o.icon),label);
@@ -322,7 +322,7 @@ const rel=i=>{if(!i)return'';const s=(Date.now()-new Date(i))/1000;if(s<60)retur
 const dur=s=>{s=+s||0;const m=Math.floor(s/60);return m>59?Math.floor(m/60)+' h '+m%60+' min':m?m+' min':s+' s'};
 const first=t=>(t||'').split('\n')[0];
 const empty=(i,t,s)=>h('div',{class:'empty'},ic(i),h('h4',{},t),h('div',{},s));
-const needsFull=(what)=>h('div',{class:'card'},empty('lock','Needs full access',what+' Windows only lets an administrator see this, so SMB Doctor does not guess. Unlock full access to see the real answer.'),h('div',{style:'text-align:center;margin-top:14px'},btn('Unlock full access',{kind:'p',icon:'unlock',onclick:elevate})));
+const needsFull=(what)=>h('div',{class:'card'},empty('lock','Needs full access',what+' Windows only lets an administrator see this, so Network Doctor does not guess. Unlock full access to see the real answer.'),h('div',{style:'text-align:center;margin-top:14px'},btn('Unlock full access',{kind:'p',icon:'unlock',onclick:elevate})));
 const pageTop=(t,s,...acts)=>h('div',{class:'top'},h('div',{},h('h1',{},t),s&&h('p',{class:'sub'},s)),h('div',{class:'sp'}),acts);
 const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Copied','ok'),()=>toast('Could not copy - select the text and copy it by hand','bad'));
 const sw=(on,fn)=>{const i=h('input',{type:'checkbox'});i.checked=!!on;i.addEventListener('change',()=>fn(i.checked,i));return h('label',{class:'sw'},i,h('i'))};
@@ -380,14 +380,14 @@ VIEWS.check=()=>{const v=$('view');
  if(checking)return v.replaceChildren(pageTop('Checking...'),h('div',{class:'card'},PATH(null,'run'),h('div',{class:'pathnote'},h('b',{id:'say',style:'color:var(--ink);display:block'},MSGS[0]),h('span',{},'This can take up to a minute. Nothing is changed.'))));
  if(!DIAG){const ip=h('input',{id:'cip',placeholder:'e.g. 192.168.1.20',style:'width:200px'}),more=h('div',{style:'display:none;margin-top:14px'},h('label',{class:'f'},'Your phone\'s address (optional)'),ip,h('div',{class:'sub',style:'font-size:13px'},'On the phone: Settings > Wi-Fi > tap your network > IP address.'));
   return v.replaceChildren(pageTop('Check your shared folder'),h('div',{class:'card hero'},h('div',{},h('h2',{},'Can\'t open your shared folder from your phone?'),h('p',{},'One click finds what is blocking it - firewall, security software, wrong address, wrong password - and offers to fix it.'),
-   h('div',{class:'row'},btn('Check my shared folder',{kind:'p lg',id:'go',icon:'play',onclick:()=>runCheck(ip.value.trim())}),h('button',{class:'link',onclick:e=>{more.style.display='block';e.target.remove()}},'Add my phone\'s address')),more),h('div',{class:'heropath'},PATH(null,'idle'),h('p',{class:'pathnote'},'A phone\'s request travels from left to right. SMB Doctor looks at every stage and shows where it stops.'))),
+   h('div',{class:'row'},btn('Check my shared folder',{kind:'p lg',id:'go',icon:'play',onclick:()=>runCheck(ip.value.trim())}),h('button',{class:'link',onclick:e=>{more.style.display='block';e.target.remove()}},'Add my phone\'s address')),more),h('div',{class:'heropath'},PATH(null,'idle'),h('p',{class:'pathnote'},'A phone\'s request travels from left to right. Network Doctor looks at every stage and shows where it stops.'))),
    h('h3',{class:'sec'},'Want to see it live?'),h('div',{class:'card row',style:'justify-content:space-between'},h('div',{},h('b',{style:'color:var(--ink)'},'Test with your phone'),h('div',{class:'sub',style:'margin:2px 0 0'},'Watch live whether your phone\'s connection arrives and what happens to it.')),btn('Start the phone test',{icon:'phone',onclick:()=>{location.hash='#test'}})))}
  const d=DIAG,r=d.root,lv=r.level,fs=d.findings,f0=r.finding,rest=fs.filter(f=>(f.severity==='FAIL'||f.severity==='WARN')&&f!==f0&&!(f0&&f.id===f0.id)),info=fs.filter(f=>f.severity==='INFO'&&!(f0&&f.id===f0.id)),ok=fs.filter(f=>f.severity==='OK');
  const head={FAIL:'Most likely cause',WARN:'Worth a look',OK:'All clear',INFO:''}[lv],icon={FAIL:'x',WARN:'alert',OK:'check',INFO:'info'}[lv];
  const title=f0?f0.title:'Everything on this computer looks right',sub=f0?first(f0.detail):'Nothing on this computer blocks the phone. If it still cannot open the folder, the cause is on the phone or the Wi-Fi. The phone test shows whether the request even arrives, and the Folders page shows exactly what to type in My Files.';
  const acts=[],auto=f0&&f0.fixId&&f0.fixId!=='manual-guide';if(f0&&f0.id==='admin')acts.push(btn('Unlock full access',{kind:'p',icon:'unlock',onclick:elevate}));else if(f0&&(f0.fixId||f0.fixText))acts.push(btn(auto?'Fix it for me':'Show me what to do',{kind:'p',icon:auto?'wand':'eye',onclick:()=>fixFlow(f0)}));
  if(lv==='OK')acts.push(btn('Test with my phone',{kind:'p',icon:'phone',onclick:()=>{location.hash='#test'}}),btn('What to type on the phone',{icon:'folder',onclick:()=>{location.hash='#folders'}}));
- acts.push(btn('Check again',{icon:'refresh',onclick:()=>runCheck(d.facts.clientIp)}),btn('Download report',{icon:'down',onclick:()=>{const L=[r.text,''];for(const f of fs)L.push('['+f.severity+'] '+f.title,f.detail||'',f.fixText?'What to do: '+f.fixText:'','');h('a',{href:URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'})),download:'smb-doctor-report.txt'}).click()}}));
+ acts.push(btn('Check again',{icon:'refresh',onclick:()=>runCheck(d.facts.clientIp)}),btn('Download report',{icon:'down',onclick:()=>{const L=[r.text,''];for(const f of fs)L.push('['+f.severity+'] '+f.title,f.detail||'',f.fixText?'What to do: '+f.fixText:'','');h('a',{href:URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'})),download:'network-doctor-report.txt'}).click()}}));
  v.replaceChildren(pageTop('Your results',new Date().toLocaleString()),h('div',{class:'card'},PATH(d,'result'),h('p',{class:'pathnote'},pathNote(d))),h('div',{class:'card verdict t-'+lv,'data-fid':f0?f0.id:''},h('div',{class:'ic'},ic(icon)),h('div',{class:'t'},head&&h('div',{class:'eb'},head),h('h2',{},title),h('p',{},sub),h('div',{class:'row',style:'margin-top:16px'},acts))),
   rest.length>0&&h('h3',{class:'sec'},'Also worth fixing'),rest.map(findingCard),
   info.length>0&&h('h3',{class:'sec'},'Good to know'),info.map(findingCard),
@@ -491,23 +491,23 @@ VIEWS.safe=()=>{const v=$('view'),n=h('input',{id:'wname',placeholder:'Docs',sty
 VIEWS.settings=async()=>{const v=$('view');let S={};try{S=await api('/api/settings')}catch(e){}
  const row=(t,s,ctl)=>h('div',{class:'tog'},h('div',{},h('b',{},t),h('span',{},s)),ctl);
  v.replaceChildren(pageTop('Settings'),h('div',{class:'card'},
-  row('Open SMB Doctor when I sign in','The page opens by itself each time you start your computer.'+(INFO.goos==='windows'?'':' It starts in limited mode; "Unlock full access" asks for your password.'),sw(S.autostart,async(on,el)=>{try{await api('/api/settings',{autostart:on});toast(on?'Will open when you sign in':'Turned off','ok')}catch(e){el.checked=!on;toast(e.message,'bad')}})),
+  row('Open Network Doctor when I sign in','The page opens by itself each time you start your computer.'+(INFO.goos==='windows'?'':' It starts in limited mode; "Unlock full access" asks for your password.'),sw(S.autostart,async(on,el)=>{try{await api('/api/settings',{autostart:on});toast(on?'Will open when you sign in':'Turned off','ok')}catch(e){el.checked=!on;toast(e.message,'bad')}})),
   row('Alert me about new devices','A pop-up when a device you have not marked as yours connects. Keep this page open.',sw(store.get('watch',false),on=>{store.set('watch',on);armWatch();if(on&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission()})),
   !INFO.privileged&&row('Full access','Needed for connections, logs and fixes.',btn('Unlock full access',{kind:'p',size:'sm',icon:'unlock',onclick:elevate}))),
   h('div',{class:'card'},h('h3',{style:'margin:0 0 10px;color:var(--ink)'},'About'),h('div',{class:'kv'},h('span',{},'Version'),h('span',{},INFO.version||''),h('span',{},'System'),h('span',{},OSN()),h('span',{},'Computer'),h('span',{},INFO.hostname||''),h('span',{},'Settings and log'),h('span',{},S.dataDir||'')),
-   h('p',{class:'sub',style:'margin:14px 0'},'Everything stays on this computer. Nothing is sent anywhere. Changes are only made after you confirm, and are written to the log.'),btn('Quit SMB Doctor',{kind:'bad',id:'quit',icon:'power',onclick:()=>modal('Quit SMB Doctor?',h('p',{style:'margin:0'},'This stops the program. A running phone test is stopped and its settings restored.'),[{label:'Cancel'},{label:'Quit',primary:1,fn:async()=>{try{await api('/api/quit',{})}catch(e){}document.body.replaceChildren(h('p',{style:'padding:40px;font-size:18px'},'SMB Doctor has stopped. You can close this tab.'))}}])})))};
-async function elevate(){try{await api('/api/elevate',{});modal('Waiting for your permission...',h('p',{style:'margin:0'},'Approve the prompt that appeared. A new SMB Doctor page with full access opens in your browser by itself, and this one stops.'),[{label:'OK',primary:1}]);
+   h('p',{class:'sub',style:'margin:14px 0'},'Everything stays on this computer. Nothing is sent anywhere. Changes are only made after you confirm, and are written to the log.'),btn('Quit Network Doctor',{kind:'bad',id:'quit',icon:'power',onclick:()=>modal('Quit Network Doctor?',h('p',{style:'margin:0'},'This stops the program. A running phone test is stopped and its settings restored.'),[{label:'Cancel'},{label:'Quit',primary:1,fn:async()=>{try{await api('/api/quit',{})}catch(e){}document.body.replaceChildren(h('p',{style:'padding:40px;font-size:18px'},'Network Doctor has stopped. You can close this tab.'))}}])})))};
+async function elevate(){try{await api('/api/elevate',{});modal('Waiting for your permission...',h('p',{style:'margin:0'},'Approve the prompt that appeared. A new Network Doctor page with full access opens in your browser by itself, and this one stops.'),[{label:'OK',primary:1}]);
   const t=setInterval(async()=>{try{const i=await api('/api/info');if(!i.elevating){clearInterval(t);setTimeout(async()=>{try{await api('/api/info');$('scrim').classList.remove('on');toast('The permission prompt was closed - nothing was changed. You can press Unlock again.','bad')}catch(e){}},2500)}}catch(e){clearInterval(t)}},1500)}catch(e){toast(e.message,'bad')}}
 
 /* ------------ alerts for new devices ------------ */
 async function watchTick(){try{const w=await api('/api/watch');w.sessions=w.sessions||[];const K=known(),ids=new Set(w.sessions.map(s=>s.id));
   if(seen)for(const s of w.sessions)if(!seen.has(s.id)&&!(K[devKey(s)]||{}).mine)alert1('New device connected',(s.device||s.client)+' ('+s.user+') - is this yours? Mark it on the Devices page.');
   seen=ids}catch(e){}}
-function alert1(t,m){toast(t+' - '+m);if('Notification'in window&&Notification.permission==='granted')new Notification('SMB Doctor: '+t,{body:m})}
+function alert1(t,m){toast(t+' - '+m);if('Notification'in window&&Notification.permission==='granted')new Notification('Network Doctor: '+t,{body:m})}
 function armWatch(){clearInterval(wTimer);seen=null;if(store.get('watch',false)){watchTick();wTimer=setInterval(watchTick,10000)}}
 
 /* ------------ start ------------ */
-(async()=>{try{INFO=await api('/api/info')}catch(e){$('view').replaceChildren(h('div',{class:'card'},empty('info','Cannot reach SMB Doctor','Open the address it printed (it ends with ?t=...), or start the program again.')));return}
+(async()=>{try{INFO=await api('/api/info')}catch(e){$('view').replaceChildren(h('div',{class:'card'},empty('info','Cannot reach Network Doctor','Open the address it printed (it ends with ?t=...), or start the program again.')));return}
  try{PREFS=await api('/api/prefs')}catch(e){}
  $('me').replaceChildren(h('b',{},h('span',{class:'dot'+(INFO.privileged?'':' lim')}),INFO.hostname||'This computer'),OSN()+(INFO.privileged?' · full access':' · limited access'));
  if(!INFO.privileged)$('banner').replaceChildren(h('div',{class:'banner'},ic('alert'),h('div',{},h('b',{},'Limited mode. '),'Some checks need administrator rights.'),h('div',{class:'sp'}),btn('Unlock full access',{kind:'p',size:'sm',icon:'unlock',onclick:elevate})));

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0
+**SMB Doctor is now called Network Doctor.** What it checks and fixes is unchanged.
+- New name everywhere: the page, the program and its downloads (`Network-Doctor.exe`, `Network-Doctor-3.2.0-...`), the website and the README.
+- **Nothing is lost when you update.** The settings folder (device names, your marks, the log, an unfinished phone test) is moved to the new name on the first start, and "Open at sign-in" keeps working: the old entry is replaced by the new one (on Windows the first time the program runs with full access).
+- Quit a running SMB Doctor (its Quit button) before you start Network Doctor for the first time.
+- Versions up to 3.1.0 keep their old name in the history and on the Releases page.
+
 ## 3.1.0
 **Phone-side checks.** Many connection failures happen before the computer sees anything, so the program now tells you what to check on the phone and the router.
 - **"If it still does not connect, check on the phone"** - a short list under the phone card on the Folders page, and under the answer of the phone test: connection type (SMB, not FTP), the address on the same Wi-Fi as the phone, Wi-Fi instead of mobile data (VPN, "switch to mobile data", client isolation, guest Wi-Fi), port 445, the user name and password (with the real account names; a Microsoft account needs its own password and not the PIN; anonymous only works with Guest), the folders the phone should list, and an address that changed since the phone was set up.

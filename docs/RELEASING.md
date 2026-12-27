@@ -1,7 +1,7 @@
 # Working with GitHub: setup, releases, and what GitHub checks
 
 GitHub setup and releases are done with **gitship**, a separate tool that works with any project (it is not part of
-SMB Doctor). `.gitship.json` in this repository tells gitship how SMB Doctor works: where the version is written,
+Network Doctor). `.gitship.json` in this repository tells gitship how Network Doctor works: where the version is written,
 which checks to run, which GitHub jobs must pass, and how to build the downloads.
 
 ## One time
@@ -15,12 +15,12 @@ which checks to run, which GitHub jobs must pass, and how to build the downloads
 - `gitship status` shows branch, last commits, tags and the latest GitHub runs.
 
 ## Publishing a version
-`gitship release current` (the version already in `cmd/smbdoctor/main.go`, for the first release), `release patch`
+`gitship release current` (the version already in `cmd/networkdoctor/main.go`, for the first release), `release patch`
 (3.0.3 -> 3.0.4, bug fixes), `release minor` (3.1.0, new feature), `release major` (4.0.0). Add `-DryRun` first.
 It checks the branch and the tests, writes the version into `main.go` and a section into `CHANGELOG.md`, commits,
 tags and pushes; GitHub then tests again, builds the six downloads with `SHA256SUMS.txt` and publishes the release.
 
-Without gitship, by hand: edit `const version` in `cmd/smbdoctor/main.go`, add a `## X.Y.Z` section to `CHANGELOG.md`,
+Without gitship, by hand: edit `const version` in `cmd/networkdoctor/main.go`, add a `## X.Y.Z` section to `CHANGELOG.md`,
 commit, `git tag -a vX.Y.Z -m vX.Y.Z`, `git push --atomic origin main vX.Y.Z`. The release workflow refuses a tag that
 does not match the version in `main.go`, or a tag that is not on `main`.
 

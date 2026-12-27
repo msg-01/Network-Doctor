@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/osx"
 )
 
 // Regression tests for the v3.0.1 audit (see docs/AUDIT-v3.0.0.md). They fail on v3.0.0.

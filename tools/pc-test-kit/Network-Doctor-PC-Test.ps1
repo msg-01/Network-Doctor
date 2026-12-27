@@ -1,4 +1,4 @@
-# SMB Doctor - PC test (Windows PowerShell 5.1 or newer).
+# Network Doctor - PC test (Windows PowerShell 5.1 or newer).
 # READ-ONLY. The only thing that can change a setting is the optional "audit round trip" at the end of the
 # administrator run: it asks you to type YES first, then puts the setting back and checks that it did.
 # Nothing is sent anywhere. Everything is written to a folder on your Desktop and zipped for you.
@@ -33,7 +33,7 @@ $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 if (-not $OutDir) {
     $desk = [Environment]::GetFolderPath('Desktop')
     if (-not $desk -or -not (Test-Path -LiteralPath $desk)) { $desk = $Root }
-    $OutDir = Join-Path $desk ('SMB-Doctor-PC-Test-' + $Stamp)
+    $OutDir = Join-Path $desk ('Network-Doctor-PC-Test-' + $Stamp)
 }
 $Out = Join-Path $OutDir $Mode
 $Raw = Join-Path $Out 'raw'
@@ -101,7 +101,7 @@ function Invoke-Driver([string]$action, [string]$a1 = '') {
     return [pscustomobject]@{ Ms = $sw.ElapsedMilliseconds; ExitCode = $code; Text = ($o -join "`n"); Err = $e }
 }
 
-W 'SMB Doctor - PC test'
+W 'Network Doctor - PC test'
 W ('Mode: ' + $Mode + '   started ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
 W ('Output folder: ' + $Out)
 if (-not $Elevated) { W 'This is the NORMAL (not administrator) run. An administrator run follows at the end.' }
@@ -143,7 +143,7 @@ Probe 'auditpol-get-by-name-plain-text' {
     $r.Text
 }
 Probe 'auditpol-backup-format' {
-    $f = Join-Path $env:TEMP ('smbdoctor-pctest-' + [guid]::NewGuid().ToString('N') + '.csv')
+    $f = Join-Path $env:TEMP ('networkdoctor-pctest-' + [guid]::NewGuid().ToString('N') + '.csv')
     $r = Invoke-Native 'auditpol' @('/backup', ('/file:' + $f))
     'exit code: ' + $r.ExitCode + '  ' + $r.Text
     if (Test-Path -LiteralPath $f) {
@@ -206,7 +206,7 @@ Probe 'network-adapters' {
     }
     $rows | Format-Table -AutoSize | Out-String
     $offered = @($rows | Where-Object { $_.Up -and $_.IPv4 -and -not $_.VirtualByProductRule })
-    Note ('addresses SMB Doctor would offer on the phone card: ' + (($offered | ForEach-Object { $_.IPv4 + ' (' + $_.Description + ')' }) -join '; '))
+    Note ('addresses Network Doctor would offer on the phone card: ' + (($offered | ForEach-Object { $_.IPv4 + ' (' + $_.Description + ')' }) -join '; '))
     Get-NetConnectionProfile -ErrorAction SilentlyContinue | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize | Out-String
 }
 
@@ -319,7 +319,7 @@ if ($Elevated) {
 
 # ---------------------------------------------------------------- summary + zip
 $sumFile = Join-Path $Out 'SUMMARY.txt'
-$lines = @('SMB Doctor PC test - ' + $Mode + ' run - ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), '')
+$lines = @('Network Doctor PC test - ' + $Mode + ' run - ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), '')
 $lines += @($script:Summary | ForEach-Object { $_ })
 $lines | Out-File -FilePath $sumFile -Encoding UTF8
 W ''; W '==================== SUMMARY ===================='

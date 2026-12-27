@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"smbdoctor/internal/app"
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/app"
+	"networkdoctor/internal/osx"
 )
 
 // 3.0.3 M8 (Linux): the person closes the password prompt (pkexec exits 126). The button must work again at once.

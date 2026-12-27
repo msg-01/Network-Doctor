@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/osx"
 )
 
 // Linux collects facts about a Samba file server.

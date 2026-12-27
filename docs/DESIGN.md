@@ -1,4 +1,4 @@
-# SMB Doctor - design notes (3.0.4)
+# Network Doctor - design notes
 
 ## The idea
 The tool answers one question: **where does the path from the phone to the shared folder break?** So the one memorable thing on the page is the **path**: five stages - Network, Firewall, Sharing service, Sign-in, Folder - drawn as a line with a node on each stage. The first failing stage is red; the line after it is dashed ("the request never gets there"). Everything else is kept quiet so that picture is the thing people remember.

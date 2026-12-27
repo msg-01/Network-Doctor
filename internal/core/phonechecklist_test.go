@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 func baseFacts() model.Facts {

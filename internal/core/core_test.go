@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 func net1(cat string, allowed *bool) model.Network {

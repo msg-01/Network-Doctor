@@ -1,4 +1,4 @@
-SMB Doctor - run ./start.sh
+Network Doctor - run ./start.sh
 
 1. Open a terminal in this folder and run:   ./start.sh
 2. Enter your password if asked (needed to read connections, logs and the firewall).

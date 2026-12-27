@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  SMB Doctor - data collector for Windows. It is used only by the Go program (through windriver.ps1).
+  Network Doctor - data collector for Windows. It is used only by the Go program (through windriver.ps1).
 
 .DESCRIPTION
   This file READS Windows (network, shares, firewall, security software, event logs, sessions, accounts) and offers one
@@ -232,8 +232,8 @@ function Get-FirewallProducts {
 
 function Get-WfpInboundSmbDenyFilters {
     $n = [Guid]::NewGuid().ToString('N')   # a name nobody can guess: this runs with administrator rights
-    $f = Join-Path $env:TEMP "smbdoctor_${n}_filters.xml"
-    $s = Join-Path $env:TEMP "smbdoctor_${n}_state.xml"
+    $f = Join-Path $env:TEMP "networkdoctor_${n}_filters.xml"
+    $s = Join-Path $env:TEMP "networkdoctor_${n}_state.xml"
     try {
         netsh wfp show filters file=$f | Out-Null
         netsh wfp show state file=$s | Out-Null
@@ -248,7 +248,7 @@ $script:FwAuditGuid = '{0CCE9226-69AE-11D9-BED3-505054503030}'   # Audit "Filter
 # "Inclusion Setting" as words, in the language of Windows), so the number is read from "auditpol /backup", which has a
 # "Setting Value" column. Needs administrator rights.
 function Get-FwAuditState {
-    $f = Join-Path (Join-Path $env:SystemRoot 'Temp') ('smbdoctor-audit-' + [guid]::NewGuid().ToString('N') + '.csv')
+    $f = Join-Path (Join-Path $env:SystemRoot 'Temp') ('networkdoctor-audit-' + [guid]::NewGuid().ToString('N') + '.csv')
     try {
         $null = auditpol /backup "/file:$f" 2>&1
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $f)) { return $null }

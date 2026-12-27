@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // TraceVerdict explains the result of the guided test: where on its way to the

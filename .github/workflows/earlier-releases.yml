@@ -1,0 +1,48 @@
+# Run once, by hand (Actions > Earlier releases > Run workflow): builds the downloads of the two first versions from their
+# tags and attaches them to the v1.0.0 and v2.0.0 releases. It does not move the "latest" mark.
+name: Earlier releases
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and attach v1.0.0 and v2.0.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Version 1.0.0 (PowerShell files)
+        run: |
+          mkdir -p out/v1.0.0
+          git archive --format=zip -o out/v1.0.0/SMB-Doctor-1.0.0-powershell.zip v1.0.0
+          (cd out/v1.0.0 && sha256sum SMB-Doctor-1.0.0-powershell.zip > SHA256SUMS.txt)
+      - name: Version 2.0.0 (built from its source)
+        run: |
+          git worktree add ../v2 v2.0.0
+          pkg="$PWD/out/pkg/SMB-Doctor-v2"
+          mkdir -p "$pkg/bin" out/v2.0.0
+          (cd ../v2 && cp -r README.md Start-SMB-Doctor-Windows.bat Start-SMB-Doctor-macOS.command start-linux.sh source "$pkg/")
+          cd ../v2/source
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os=${t%/*}; arch=${t#*/}; ext=""; [ "$os" = windows ] && ext=".exe"
+            label=$os; [ "$os" = darwin ] && label=macos   # the start files of 2.0.0 expect "macos"
+            name=smbdoctor-$label-$arch$ext
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "$pkg/bin/$name" ./cmd/smbdoctor
+          done
+          (cd "$pkg" && sha256sum bin/* > SHA256SUMS.txt)
+      - name: Zip 2.0.0 and attach both
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out/pkg && zip -qr ../v2.0.0/SMB-Doctor-2.0.0.zip SMB-Doctor-v2)
+          (cd out/v2.0.0 && sha256sum SMB-Doctor-2.0.0.zip > SHA256SUMS.txt)
+          gh release upload v1.0.0 out/v1.0.0/* --clobber
+          gh release upload v2.0.0 out/v2.0.0/* --clobber

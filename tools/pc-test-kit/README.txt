@@ -17,7 +17,7 @@ HOW TO RUN (about 3 minutes)
   4. In the administrator window it asks about the optional audit test:
      type  YES  and press Enter (recommended; it switches one Windows auditing setting on, reads it back,
      and puts it back exactly as it was). Or press Enter to skip.
-  5. When it says DONE, a file  SMB-Doctor-PC-Test-<date>.zip  is on your Desktop.
+  5. When it says DONE, a file  Network-Doctor-PC-Test-<date>.zip  is on your Desktop.
      Send me that zip. (Or paste the two SUMMARY.txt files that are inside it.)
 
 WHAT IS IN THE ZIP
@@ -39,4 +39,4 @@ IF SOMETHING FAILS
   Send me the zip anyway (or the text in the window). Errors are useful: I expect some of them.
   If the administrator run does not start, run it by hand:
     right-click Windows PowerShell -> Run as administrator, then:
-    powershell -ExecutionPolicy Bypass -File "<folder>\SMB-Doctor-PC-Test.ps1"
+    powershell -ExecutionPolicy Bypass -File "<folder>\Network-Doctor-PC-Test.ps1"

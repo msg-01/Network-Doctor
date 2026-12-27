@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"smbdoctor/internal/core"
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/platform"
+	"networkdoctor/internal/core"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/platform"
 )
 
 type Service struct {

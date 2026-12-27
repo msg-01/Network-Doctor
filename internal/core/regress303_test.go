@@ -4,14 +4,15 @@ import (
 	"strings"
 	"testing"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // 3.0.3 M1: when nothing could be read, the headline must say so - not blame the network.
 func TestHeadlineWhenTheCollectorFailsCompletely(t *testing.T) {
 	f := model.Facts{OS: "windows", Privileged: true, Errors: []string{"powershell: exit status 1: access denied"}}
 	r := RootCause(Diagnose(f))
-	if strings.Contains(strings.ToLower(r.Text), "network") {
+	// (the program is called Network Doctor, so look for the accusation, not for the word)
+	if strings.Contains(strings.ToLower(r.Text), "network connection") || (r.Finding != nil && r.Finding.ID == "net-none") {
 		t.Fatalf("the headline blames the network: %q", r.Text)
 	}
 	if !strings.Contains(r.Text, "could not run") || r.Finding == nil || r.Finding.ID != "collector" {

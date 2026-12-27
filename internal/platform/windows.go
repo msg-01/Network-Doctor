@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/osx"
 )
 
 //go:embed winlib.ps1
@@ -44,13 +44,13 @@ func (w *Windows) OS() string { return "windows" }
 // permission prompt): it is a new, randomly named folder that only SYSTEM and Administrators may use.
 func (w *Windows) scriptDir() (string, error) {
 	if !osx.IsAdmin() { // limited mode runs nothing with extra rights
-		return os.MkdirTemp("", "smbdoctor-ps-")
+		return os.MkdirTemp("", "networkdoctor-ps-")
 	}
 	root := os.Getenv("SystemRoot")
 	if root == "" {
 		return "", fmt.Errorf("cannot find the Windows folder")
 	}
-	d, err := os.MkdirTemp(filepath.Join(root, "Temp"), "smbdoctor-ps-")
+	d, err := os.MkdirTemp(filepath.Join(root, "Temp"), "networkdoctor-ps-")
 	if err != nil {
 		return "", err
 	}

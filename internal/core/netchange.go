@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 var renamedRe = regexp.MustCompile(`^(.*?) \d+$`)

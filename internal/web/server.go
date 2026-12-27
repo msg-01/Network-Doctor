@@ -24,11 +24,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"smbdoctor/internal/app"
-	"smbdoctor/internal/autostart"
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/osx"
-	"smbdoctor/internal/platform"
+	"networkdoctor/internal/app"
+	"networkdoctor/internal/autostart"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/osx"
+	"networkdoctor/internal/platform"
 )
 
 //go:embed static
@@ -294,7 +294,7 @@ func (s *Server) elevate() error {
 	}
 	// A private folder (0700, owned by this user). The elevated copy creates the file inside it: root may
 	// not open a file it does not own directly in /tmp on most Linux systems (fs.protected_regular).
-	dir, err := os.MkdirTemp("", "smbdoctor-")
+	dir, err := os.MkdirTemp("", "networkdoctor-")
 	if err != nil {
 		s.elevating.Store(false)
 		return err

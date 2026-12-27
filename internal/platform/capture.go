@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 var errNoCapture = errors.New("packet capture is not available on this system")

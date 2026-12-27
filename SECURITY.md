@@ -1,6 +1,6 @@
 # Security
 
-SMB Doctor runs with administrator rights on the person's computer, so a flaw in how it elevates, what it runs
+Network Doctor runs with administrator rights on the person's computer, so a flaw in how it elevates, what it runs
 or what it exposes on the local web page matters.
 
 **Please report a vulnerability privately**: on GitHub open the *Security* tab and choose *Report a vulnerability*.

@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // SMBPort is the port every phone app uses for SMB file sharing.

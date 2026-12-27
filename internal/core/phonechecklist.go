@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // PhoneChecklist is the plain-language list "if it still does not connect, check on the phone".

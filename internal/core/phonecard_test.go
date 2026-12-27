@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 func TestPhoneCardHasEverythingTheFormAsks(t *testing.T) {

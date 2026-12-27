@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea that would make SMB Doctor more useful
+description: An idea that would make Network Doctor more useful
 labels: [enhancement]
 body:
   - type: textarea

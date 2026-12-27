@@ -1,3 +1,3 @@
-module smbdoctor
+module networkdoctor
 
 go 1.22

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 func mk(id, sev, title, detail string, prio int, fixID, fixArg, fixText string) model.Finding {
@@ -310,8 +310,8 @@ func Diagnose(f model.Facts) []model.Finding {
 	}
 	for _, e := range f.Errors {
 		if unreadable {
-			add(mk("collector", model.SevWarn, "SMB Doctor could not read this computer's settings", e, 3, "", "",
-				"Run SMB Doctor again with full access. If it still fails, download the report from this page and send it."))
+			add(mk("collector", model.SevWarn, "Network Doctor could not read this computer's settings", e, 3, "", "",
+				"Run Network Doctor again with full access. If it still fails, download the report from this page and send it."))
 			continue
 		}
 		add(mk("collector", model.SevInfo, "A check could not run", e, 95, "", "", ""))

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 func fixture(t *testing.T, name string) string {

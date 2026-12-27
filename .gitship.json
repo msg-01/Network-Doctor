@@ -5,7 +5,7 @@
   "changelog": true,
   "description": "Find out why a shared folder cannot be opened from a phone or another computer",
   "versionFiles": [
-    { "path": "cmd/smbdoctor/main.go", "pattern": "(?m)^const version = \"(\\d+\\.\\d+\\.\\d+)\"" }
+    { "path": "cmd/networkdoctor/main.go", "pattern": "(?m)^const version = \"(\\d+\\.\\d+\\.\\d+)\"" }
   ],
   "checks": [
     "go-fmt",

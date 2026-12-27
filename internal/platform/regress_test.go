@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/osx"
 )
 
 // Regression tests for the v3.0.1 audit (see docs/AUDIT-v3.0.0.md). They fail on v3.0.0.
@@ -114,7 +114,7 @@ func TestHelperScriptsAreLockedBeforeTheyAreWritten(t *testing.T) {
 	if len(r.dirWas) != 0 {
 		t.Fatalf("scripts were written before the folder was locked: %v", r.dirWas)
 	}
-	if !strings.HasPrefix(w.dir, filepath.Join(root, "Temp")) || !strings.HasPrefix(filepath.Base(w.dir), "smbdoctor-ps-") {
+	if !strings.HasPrefix(w.dir, filepath.Join(root, "Temp")) || !strings.HasPrefix(filepath.Base(w.dir), "networkdoctor-ps-") {
 		t.Fatalf("unexpected script folder %s", w.dir)
 	}
 	if _, err := os.Stat(filepath.Join(w.dir, "windriver.ps1")); err != nil {

@@ -1,5 +1,5 @@
 dist/
 *.exe
-/smbdoctor
+/networkdoctor
 *.test
 .DS_Store

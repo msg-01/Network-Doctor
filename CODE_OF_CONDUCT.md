@@ -1,6 +1,6 @@
 # Code of conduct
 
-SMB Doctor is used by people who are stuck and often not technical. Everyone who takes part here - asking, reporting,
+Network Doctor is used by people who are stuck and often not technical. Everyone who takes part here - asking, reporting,
 answering, contributing - is asked to keep that in mind.
 
 **Do:** be patient and kind; assume good faith; use plain words; give the details someone needs to help (system, version,

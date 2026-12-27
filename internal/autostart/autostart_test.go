@@ -9,15 +9,15 @@ import (
 )
 
 func TestGeneratedEntries(t *testing.T) {
-	a := schtasksCreate(`C:\ProgramData\SMBDoctor\smbdoctor.exe`)
+	a := schtasksCreate(`C:\ProgramData\NetworkDoctor\networkdoctor.exe`)
 	joined := strings.Join(a, " ")
 	if !strings.Contains(joined, "ONLOGON") || !strings.Contains(joined, "HIGHEST") || !strings.Contains(a[len(a)-1], `" -elevated -autostart`) {
 		t.Fatalf("%v", a)
 	}
-	if p := plist("/x/smbdoctor"); !strings.Contains(p, "<key>RunAtLoad</key><true/>") || !strings.Contains(p, "<string>/x/smbdoctor</string>") {
+	if p := plist("/x/networkdoctor"); !strings.Contains(p, "<key>RunAtLoad</key><true/>") || !strings.Contains(p, "<string>/x/networkdoctor</string>") {
 		t.Fatal(p)
 	}
-	if d := desktopEntry("/home/a b/smbdoctor"); !strings.Contains(d, `Exec="/home/a b/smbdoctor" -autostart`) {
+	if d := desktopEntry("/home/a b/networkdoctor"); !strings.Contains(d, `Exec="/home/a b/networkdoctor" -autostart`) {
 		t.Fatal(d)
 	}
 }
@@ -39,12 +39,12 @@ func TestLinuxInstallAndRemove(t *testing.T) {
 	if !Enabled() {
 		t.Fatal("should be enabled")
 	}
-	entry := filepath.Join(home, ".config", "autostart", "smbdoctor.desktop")
+	entry := filepath.Join(home, ".config", "autostart", "networkdoctor.desktop")
 	b, err := os.ReadFile(entry)
-	if err != nil || !strings.Contains(string(b), filepath.Join(home, ".local", "share", "SMBDoctor", "smbdoctor")) {
+	if err != nil || !strings.Contains(string(b), filepath.Join(home, ".local", "share", "NetworkDoctor", "networkdoctor")) {
 		t.Fatalf("%v %s", err, b)
 	}
-	if fi, err := os.Stat(filepath.Join(home, ".local", "share", "SMBDoctor", "smbdoctor")); err != nil || fi.Mode()&0o100 == 0 {
+	if fi, err := os.Stat(filepath.Join(home, ".local", "share", "NetworkDoctor", "networkdoctor")); err != nil || fi.Mode()&0o100 == 0 {
 		t.Fatal("copied program must be executable")
 	}
 	if err := Disable(); err != nil || Enabled() {

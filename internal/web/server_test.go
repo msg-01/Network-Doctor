@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"smbdoctor/internal/app"
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/osx"
-	"smbdoctor/internal/platform"
+	"networkdoctor/internal/app"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/osx"
+	"networkdoctor/internal/platform"
 )
 
 type fake struct{}
@@ -91,7 +91,7 @@ func TestTokenHostAndOriginAreEnforced(t *testing.T) {
 	if c, _ := do(t, "GET", base+"/", map[string]string{"Host": "evil.example:80"}, ""); c != 403 {
 		t.Errorf("page with bad host: %d", c)
 	}
-	if c, b := do(t, "GET", base+"/", nil, ""); c != 200 || !strings.Contains(b, "SMB Doctor") {
+	if c, b := do(t, "GET", base+"/", nil, ""); c != 200 || !strings.Contains(b, "Network Doctor") {
 		t.Errorf("page: %d", c)
 	}
 }

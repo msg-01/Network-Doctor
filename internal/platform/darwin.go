@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // Darwin collects facts about macOS "File Sharing" (SMB). It reads system state through

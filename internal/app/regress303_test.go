@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 type countColl struct {

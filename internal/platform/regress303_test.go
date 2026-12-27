@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"smbdoctor/internal/core"
-	"smbdoctor/internal/model"
-	"smbdoctor/internal/osx"
+	"networkdoctor/internal/core"
+	"networkdoctor/internal/model"
+	"networkdoctor/internal/osx"
 )
 
 // cannedRunner answers every PowerShell call with fixed output.

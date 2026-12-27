@@ -1,4 +1,4 @@
-// SMB Doctor: finds out why a shared folder cannot be reached, offers fixes, and shows who is connected.
+// Network Doctor: finds out why a shared folder cannot be reached, offers fixes, and shows who is connected.
 // One program for Windows, macOS and Linux; its window is a page in your web browser.
 package main
 
@@ -17,16 +17,16 @@ import (
 	"syscall"
 	"time"
 
-	"smbdoctor/internal/app"
-	"smbdoctor/internal/autostart"
-	"smbdoctor/internal/osx"
-	"smbdoctor/internal/platform"
-	"smbdoctor/internal/web"
+	"networkdoctor/internal/app"
+	"networkdoctor/internal/autostart"
+	"networkdoctor/internal/osx"
+	"networkdoctor/internal/platform"
+	"networkdoctor/internal/web"
 )
 
-const version = "3.1.0"
+const version = "3.2.0"
 
-// alreadyRunning returns the address of a copy of SMB Doctor that is running right now, or "".
+// alreadyRunning returns the address of a copy of Network Doctor that is running right now, or "".
 // It reads the address the running copy wrote down and checks that the page really answers.
 func alreadyRunning() string {
 	b, err := os.ReadFile(filepath.Join(platform.StateDir(), "last-address.txt"))
@@ -44,7 +44,7 @@ func alreadyRunning() string {
 	}
 	defer resp.Body.Close()
 	page, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if resp.StatusCode == http.StatusOK && bytes.Contains(page, []byte("<title>SMB Doctor</title>")) {
+	if resp.StatusCode == http.StatusOK && bytes.Contains(page, []byte("<title>Network Doctor</title>")) {
 		return u
 	}
 	return ""
@@ -59,7 +59,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *showVersion {
-		fmt.Println("SMB Doctor", version, runtime.GOOS+"/"+runtime.GOARCH)
+		fmt.Println("Network Doctor", version, runtime.GOOS+"/"+runtime.GOARCH)
 		return
 	}
 
@@ -67,7 +67,7 @@ func main() {
 	// that nobody can see (the program has no window of its own).
 	if *handoff == "" {
 		if u := alreadyRunning(); u != "" {
-			fmt.Println("SMB Doctor is already running - opening its page:", u)
+			fmt.Println("Network Doctor is already running - opening its page:", u)
 			if !*noBrowser {
 				osx.OpenBrowser(u)
 			}
@@ -92,7 +92,10 @@ func main() {
 
 	svc := app.New(platform.Detect())
 	go svc.Recover() // puts back anything an interrupted test left changed
-	go func() {      // keep the sign-in copy on the version that is running now
+	go func() {      // carry over a sign-in entry made under the old name, then keep its copy on this version
+		if ok, err := autostart.Migrate(); err == nil && ok {
+			platform.ActionLog("The sign-in entry was renamed to Network Doctor")
+		}
 		if ok, err := autostart.Refresh(); err == nil && ok {
 			platform.ActionLog("The sign-in copy was updated to " + version)
 		}
@@ -103,7 +106,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Cannot start:", err)
 		os.Exit(1)
 	}
-	fmt.Println("SMB Doctor", version, "is running. Open this address if the browser does not open by itself:\n\n   ", url, "\n\nPress Ctrl+C, or use Quit in the page, to stop.")
+	fmt.Println("Network Doctor", version, "is running. Open this address if the browser does not open by itself:\n\n   ", url, "\n\nPress Ctrl+C, or use Quit in the page, to stop.")
 	// the program has no window of its own on Windows, so keep the address where the person can find it
 	_ = platform.WriteState("last-address.txt", []byte(url+"\n"), 0o600)
 	if *handoff != "" {

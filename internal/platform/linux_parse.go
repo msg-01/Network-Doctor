@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"smbdoctor/internal/model"
+	"networkdoctor/internal/model"
 )
 
 // ---------- /proc ----------
