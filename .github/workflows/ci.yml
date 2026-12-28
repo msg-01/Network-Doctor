@@ -20,9 +20,10 @@ jobs:
     name: Format, vet and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
+          cache: false
           go-version-file: go.mod
       - name: Code is formatted (gofmt)
         run: |
@@ -44,21 +45,26 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
+          cache: false
           go-version-file: go.mod
       - name: Tests
-        run: go test -count=1 ./...
+        shell: bash
+        run: |
+          go test -count=1 ./... 2>&1 | tee test.log || { bash scripts/ci-annotate.sh test.log; exit 1; }
       - name: Tests with the race detector
         if: runner.os == 'Linux'
-        run: go test -race -count=1 ./...
+        shell: bash
+        run: |
+          go test -race -count=1 ./... 2>&1 | tee race.log || { bash scripts/ci-annotate.sh race.log; exit 1; }
 
   powershell:
     name: PowerShell scripts parse
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Windows PowerShell 5.1 (the one the helper scripts really run in)
         shell: powershell
         run: ./scripts/parse-check.ps1
