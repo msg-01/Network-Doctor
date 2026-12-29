@@ -6,6 +6,8 @@
 - **Nothing is lost when you update.** The settings folder (device names, your marks, the log, an unfinished phone test) is moved to the new name on the first start, and "Open at sign-in" keeps working: the old entry is replaced by the new one (on Windows the first time the program runs with full access).
 - Quit a running SMB Doctor (its Quit button) before you start Network Doctor for the first time.
 - Versions up to 3.1.0 keep their old name in the history and on the Releases page.
+- **macOS: the program starts again on macOS 26.** Downloads of 3.1.0 and earlier were built with Go 1.22, whose Mac programs lack a part macOS 26 requires ("missing LC_UUID load command"), so they do not start there. 3.2.0 is built with Go 1.26. It needs macOS 12 or later.
+- Linux (Samba) open-file paths are now written with "/" also when the code runs elsewhere (found by the first Windows test run).
 
 ## 3.1.0
 **Phone-side checks.** Many connection failures happen before the computer sees anything, so the program now tells you what to check on the phone and the router.
