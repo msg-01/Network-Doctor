@@ -13,12 +13,13 @@ jobs:
     name: Build and attach v1.0.0 and v2.0.0
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
-          go-version: '1.22'
+          cache: false
+          go-version: '1.26'   # 1.24 or newer: macOS 26 refuses programs built by older Go (missing LC_UUID)
       - name: Version 1.0.0 (PowerShell files)
         run: |
           mkdir -p out/v1.0.0

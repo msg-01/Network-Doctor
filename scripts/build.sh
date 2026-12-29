@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds every download into dist/.   Usage: scripts/build.sh [version]     (needs Go 1.22+ and zip)
+# Builds every download into dist/.   Usage: scripts/build.sh [version]     (needs Go 1.26+ and zip)
 set -euo pipefail
 VERSION="${1:-dev}"
 cd "$(dirname "$0")/.."

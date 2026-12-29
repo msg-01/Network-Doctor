@@ -15,7 +15,7 @@ Free and open source. Windows · macOS · Linux. Nothing to install.
 [![Latest release](https://img.shields.io/github/v/release/msg-01/Network-Doctor?display_name=tag&sort=semver)](https://github.com/msg-01/Network-Doctor/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f3a47.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0f3a47)
-![Go](https://img.shields.io/badge/built%20with-Go%201.22-0f3a47)
+![Go](https://img.shields.io/badge/built%20with-Go%201.26-0f3a47)
 
 [**Download**](https://github.com/msg-01/Network-Doctor/releases/latest) ·
 [Website](https://msg-01.github.io/Network-Doctor/) ·
@@ -48,7 +48,7 @@ Get the file for your system from the **[latest release](https://github.com/msg-
 | System | File | What to do |
 |---|---|---|
 | **Windows 10 / 11** | `Network-Doctor-<version>-windows-amd64.zip` (ARM: `windows-arm64`) | Unzip, double-click **`Network-Doctor.exe`**, click **Yes** on the Windows prompt. |
-| **macOS** | `…-macos-apple-silicon.zip` (Intel: `macos-intel`) | Unzip, double-click **`Start Network Doctor.command`** (first time: right-click, Open), type your Mac password. |
+| **macOS** (12 Monterey or later) | `…-macos-apple-silicon.zip` (Intel: `macos-intel`) | Unzip, double-click **`Start Network Doctor.command`** (first time: right-click, Open), type your Mac password. |
 | **Linux, Raspberry Pi** | `…-linux-amd64.tar.gz` (ARM: `linux-arm64`) | Extract, run **`./start.sh`**, enter your password. |
 
 Your browser opens by itself. Press **Check my shared folder**.
@@ -154,7 +154,7 @@ phone or the router; the list under the answer says what to check (mobile data, 
 
 ## Build from source
 
-Needs [Go](https://go.dev) 1.22 or newer. Nothing else - there are no packages to install.
+Needs [Go](https://go.dev) 1.26 or newer. Nothing else - there are no packages to install.
 
 ```bash
 go run ./cmd/networkdoctor        # run it

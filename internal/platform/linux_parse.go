@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -308,7 +309,7 @@ func parseSmbstatus(data []byte, now time.Time, arp map[string]string, lookupUID
 			if user == "" && lookupUID != nil {
 				user = lookupUID(o.UID)
 			}
-			files = append(files, model.OpenFile{ID: ok, SessionID: sess.SessionID, User: user, Client: client, Path: filepath.Join(f.ServicePath, f.Filename)})
+			files = append(files, model.OpenFile{ID: ok, SessionID: sess.SessionID, User: user, Client: client, Path: path.Join(f.ServicePath, f.Filename)}) // smbstatus gives Linux paths: join them with "/" on every system
 		}
 	}
 	connected := map[string]time.Time{}
