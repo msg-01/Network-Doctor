@@ -128,7 +128,7 @@ Network Doctor runs on the computer that **shares** the folder. The phone or oth
 - **Linux:** tested against a real Samba server - unit tests, live tests, packet capture, and a full click-through of the page in CI-style runs.
 - **Windows:** the PowerShell collector has been run on a real Windows 10 PC (read-only checks, connected devices, sign-in history, the
   audit-setting round trip), and its logic has unit and fake-`auditpol` tests. The complete click-through on Windows is still being verified.
-- **macOS:** compiles and passes fixture tests; not yet run on a real Mac.
+- **macOS:** the test suite runs on GitHub's macOS machines on every change (as it does on Windows and Linux). The app itself has not yet been tried by a person on a real Mac.
 
 If something misbehaves, please [open an issue](https://github.com/msg-01/Network-Doctor/issues/new/choose) and paste the
 report (Check page → *Download report*). It is the most helpful thing you can do.
